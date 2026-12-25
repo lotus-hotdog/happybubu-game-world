@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내가 만든 게임</title>
+<meta name="description" content="설치 없이 브라우저에서 바로 하는 게임 네 개">
+<meta property="og:title" content="내가 만든 게임">
+<meta property="og:description" content="설치 없이 브라우저에서 바로 하는 게임 네 개">
+<meta property="og:image" content="https://lotus-hotdog.github.io/my-games/img/share.jpg">
+<meta property="og:url" content="https://lotus-hotdog.github.io/my-games/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='8' width='28' height='17' rx='8' fill='%232b2440'/%3E%3Cpath d='M8 16h7M11.500 12.500v7' stroke='%23ffd23e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='16.500' r='3' fill='%23ff7f9f'/%3E%3C/svg%3E">
+<style>
+  :root { --ink: #2b2440; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 500 1.0625rem/1.65 "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  .in { max-width: 1120px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px); }
+  header.in { padding-top: clamp(40px, 8vw, 84px); padding-bottom: clamp(28px, 5vw, 52px); }
+  h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 4.5rem); font-weight: 900; line-height: 1.1; letter-spacing: -.03em; }
+  header p { margin: 14px 0 0; font-size: 1.15rem; max-width: 34em; }
+  .game { background: var(--bg); color: var(--fg); padding: clamp(28px, 5vw, 60px) 0; }
+  .row { display: grid; grid-template-columns: 1.45fr 1fr; gap: clamp(22px, 4vw, 52px); align-items: center; }
+  .shot { display: block; border: 4px solid var(--edge); border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 9; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease-out; }
+  .shot:hover img { transform: scale(1.03); }
+  h2 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 900; line-height: 1.2; letter-spacing: -.02em; }
+  .game p { margin: 0 0 14px; }
+  .who { font-weight: 800; }
+  .play { display: inline-block; margin-top: 6px; padding: 13px 28px; border-radius: 14px; background: var(--btn); color: var(--btnfg); border: 3px solid var(--edge); font-weight: 900; font-size: 1.125rem; text-decoration: none; }
+  .play:hover { filter: brightness(1.07); }
+  .play:active { transform: translateY(2px); }
+  a:focus-visible { outline: 4px solid #4a8cff; outline-offset: 4px; }
+  .wash { --bg: #8fd8f5; --fg: #2b2440; --edge: #2b2440; --btn: #ffd23e; --btnfg: #2b2440; }
+  .move { --bg: #b5dc74; --fg: #2b2440; --edge: #3d2f78; --btn: #4a3592; --btnfg: #fff; }
+  .burger { --bg: #1d6f62; --fg: #fff3dc; --edge: #3a2016; --btn: #ffc53d; --btnfg: #3a2016; }
+  .lantern { --bg: #12143a; --fg: #f4e3c1; --edge: #c98a3c; --btn: #f0a347; --btnfg: #12143a; }
+  footer.in { padding-top: 32px; padding-bottom: 56px; }
+  footer p { margin: 0; max-width: 44em; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } .play { display: block; text-align: center; } }
+  @media (prefers-reduced-motion: reduce) { .shot img { transition: none; } .shot:hover img { transform: none; } }
+</style>
+</head>
+<body>
+<header class="in">
+  <h1>내가 만든 게임</h1>
+  <p>설치 없이 휴대폰과 컴퓨터 브라우저에서 바로 할 수 있어요.</p>
+</header>
+<main>
+  <section class="game wash"><div class="in row">
+    <a class="shot" href="https://squeaky-wash.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/squeaky-wash.webp" width="1280" height="720" alt=""></a>
+    <div><h2>뽀득뽀득 세차장</h2><p>꼬질꼬질한 차를 문질러 닦고, 번 돈으로 직원과 기계를 들여요. 경차로 시작해 공룡 화석과 UFO까지 씻으러 와요.</p><p class="who">혼자 · 자동 저장</p><a class="play" href="https://squeaky-wash.onrender.com" aria-label="뽀득뽀득 세차장 하기">게임 하기</a></div>
+  </div></section>
+  <section class="game move"><div class="in row">
+    <a class="shot" href="https://both-ends-7pdz.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/both-ends.webp" width="1280" height="720" alt=""></a>
+    <div><h2>이삿짐 대소동</h2><p>소파 한쪽은 내가, 반대쪽은 친구가 들어요. 좁은 문과 계단을 빙글 돌려 빠져나와 트럭에 실으세요.</p><p class="who">온라인 2명 · 혼자면 봇과 함께</p><a class="play" href="https://both-ends-7pdz.onrender.com" aria-label="이삿짐 대소동 하기">게임 하기</a></div>
+  </div></section>
+  <section class="game burger"><div class="in row">
+    <a class="shot" href="https://stack-and-pass.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/stack-and-pass.webp" width="1280" height="720" alt="" loading="lazy"></a>
+    <div><h2>척척 버거</h2><p>주문은 포장 담당만 보고, 불판은 주방 담당만 만져요. 둘이 척척 주고받으며 점심 손님을 받으세요.</p><p class="who">온라인 2명 · 혼자면 봇과 함께</p><a class="play" href="https://stack-and-pass.onrender.com" aria-label="척척 버거 하기">게임 하기</a></div>
+  </div></section>
+  <section class="game lantern"><div class="in row">
+    <a class="shot" href="https://nks-first-game.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/three-lanterns.webp" width="1280" height="720" alt="" loading="lazy"></a>
+    <div><h2>세 개의 등불</h2><p>등불을 들고 몰려오는 괴물 떼를 막으며 새벽까지 버텨요. 가까이 모이면 빛이 합쳐져 더 강해져요.</p><p class="who">온라인 1~3명 · 순위표</p><a class="play" href="https://nks-first-game.onrender.com" aria-label="세 개의 등불 하기">게임 하기</a></div>
+  </div></section>
+</main>
+<footer class="in"><p>온라인 게임 세 개는 한동안 아무도 안 하면 서버가 쉬어요. 처음 열 때 1분쯤 걸릴 수 있으니 잠시만 기다려 주세요.</p></footer>
+</body>
+</html>
