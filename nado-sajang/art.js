@@ -147,14 +147,14 @@ const View = {
   init(canvas, cheap) {
     this.cheap = cheap; this.r = new THREE.WebGLRenderer({ canvas, antialias: !cheap, preserveDrawingBuffer: cheap });
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#0f3f45'); this.scene.fog = new THREE.Fog('#0f3f45', 60, 110);
-    this.cam = new THREE.PerspectiveCamera(24, 1, 1, 200); this.pan = { x: 0, z: 0, zoom: 1 };
+    this.cam = new THREE.PerspectiveCamera(24, 1, 1, 400); this.pan = { x: 0, z: 0, zoom: 1 };
     this.scene.add(this.hemi = new THREE.HemisphereLight('#fff1d6', '#4d7a78', 1.7)); this.sun = new THREE.DirectionalLight('#ffd9a0', 2.6); this.scene.add(this.sun, this.sun.target);
     this.r.shadowMap.enabled = !cheap; this.r.shadowMap.type = THREE.PCFShadowMap; this.sun.castShadow = !cheap; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .03;
     const sc = this.sun.shadow.camera; sc.left = sc.bottom = -17; sc.right = sc.top = 17; sc.far = 70;
     this.root = new THREE.Group(); this.people = new THREE.Group(); this.fx = new THREE.Group(); this.scene.add(this.root, this.people, this.fx);
     this.figs = new Map(); this.planes = []; this.floats = []; this.texts = new Map(); this.key = '';
     this.mapCanvas = document.createElement('canvas'); this.mapCanvas.width = MAPW; this.mapCanvas.height = MAPH; this.mapTex = new THREE.CanvasTexture(this.mapCanvas); this.mapTex.colorSpace = THREE.SRGBColorSpace; this.mapTex.anisotropy = 8;
-    this.posterMat = {}; this.leftPx = 0; this.rightPx = 0; this.resize();
+    this.posterMat = {}; this.leftPx = this.rightPx = this.topPx = this.botPx = 0; this.resize();
   },
   resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.cheap ? .5 : Math.min(2, devicePixelRatio || 1)); this.r.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); },
   posterMaterial(id) { if (!this.posterMat[id]) { const t = new THREE.CanvasTexture(poster(id)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.posterMat[id] = new THREE.MeshLambertMaterial({ map: t }); } return this.posterMat[id]; },
@@ -216,9 +216,9 @@ const View = {
     const day = run ? Math.min(1, run.t / run.T) : .35; this.sun.position.set(9 - day * 13, 17, 13); this.camera(OFFICES[s.level]);
   },
   camera({ w, d }) {
-    const W = innerWidth, H = innerHeight, free = Math.max(300, W - this.leftPx - this.rightPx), k = Math.max((w + d * .62 + 3.5) / (free / H), (w * .55 + d * .5 + 6)) / this.pan.zoom, dist = k / (2 * Math.tan(this.cam.fov * Math.PI / 360));
+    const W = innerWidth, H = innerHeight, free = Math.max(300, W - this.leftPx - this.rightPx), band = Math.max(120, H - this.topPx - this.botPx), k = Math.max((w + d * .62 + (H > W ? 1.5 : 3.5)) / (free / H), (w * .55 + d * .5 + 6) / (band / H)) / this.pan.zoom, dist = k / (2 * Math.tan(this.cam.fov * Math.PI / 360));
     const t = new THREE.Vector3(1 + this.pan.x, 1.7, .4 + this.pan.z); this.cam.position.copy(t).add(new THREE.Vector3(.52, .6, 1).normalize().multiplyScalar(dist)); this.cam.lookAt(t); this.scene.fog.near = dist + 20; this.scene.fog.far = dist + 70;
-    this.cam.setViewOffset(W, H, (this.rightPx - this.leftPx) / 2, 0, W, H);
+    this.cam.setViewOffset(W, H, (this.rightPx - this.leftPx) / 2, (this.botPx - this.topPx) / 2, W, H); this.perPx = k / H;
   },
   figures(vt) { // every unit side by side
     if (!this.lineup) { this.scene.remove(this.root, this.people); this.lineup = [...Object.entries(ROLES), ...Object.entries(SEGS), ['ceo', { name: 'CEO' }], ...Object.entries(EXECS).map(([k, e]) => [k, { name: e.en }])].map(([k, r], i) => { const f = person(k, i), x = (i % 7 - 3) * 2, y = i > 6 ? 3.4 : 0; f.position.set(x, y, 0); f.rotation.y = .3; f.scale.setScalar(1.25); this.scene.add(f); this.label(r.name, IVORY, x, y - .5, .6, .45); return f; }); box(this.scene, TEAL, 16, .2, 2, 0, -.12, 0); box(this.scene, TEAL, 16, .2, 2, 0, 3.28, 0); this.sun.position.set(6, 12, 10); }

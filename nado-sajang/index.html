@@ -38,6 +38,7 @@ function rng() { // mulberry32; every gameplay random call reads this, never Mat
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 const events = []; // window.game.events: anything the game wants a run to see
+const upright = matchMedia('(max-width: 900px) and (orientation: portrait)'), phone = () => upright.matches; // a phone held upright; style.css has the same line
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sum = (a, f) => a.reduce((n, x) => n + f(x), 0), pick = a => a[Math.floor(rng() * a.length)];
 function won(v, sign) { // 만원 to words: 1억 2,300만원
   const a = Math.round(Math.abs(v)), e = Math.floor(a / 10000), m = a % 10000, s = Math.round(v) < 0 ? '-' : sign && a ? '+' : '';
@@ -53,7 +54,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter' || (e.code.startsWith('Arrow') && e.target.type !== 'range')) e.preventDefault();
 });
 addEventListener('keyup', e => down.delete(e.code));
-addEventListener('pointerdown', () => startAudio());
+addEventListener('pointerdown', () => startAudio()); addEventListener('click', () => startAudio()); // a phone lets sound start on the click
 addEventListener('blur', () => down.clear());
 
 // ---- Audio: started on first input, mute on M --------------------------------------------
@@ -150,7 +151,7 @@ function save() { const { run, report, ...s } = state; store.set({ s, seed }); }
 // ---- A quarter running --------------------------------------------------------------------
 function startQuarter() {
   const s = state; if (s.phase !== 'plan' || s.partner.length || s.meet) return; if (!s.pkgs.length) { openMaker(); return; }
-  if (s.event?.choices && s.event.done === undefined) { toast('먼저 제안에 답해 주세요'); return; }
+  if (s.event?.choices && s.event.done === undefined) { toast('먼저 제안에 답해 주세요'); if (phone()) acts.tab('news'); dirty = true; return; }
   if (!s.staff.some(x => x.role === 'sales')) { toast('손님을 맞을 상담 직원이 필요해요'); tab = 'staff'; dirty = true; sfx.no(); return; }
   maker = null; ask = ''; const T = tune.quarter_seconds, o = OFFICES[s.level];
   const n = Math.max(3, Math.round(tune.arrivals * (.55 + s.rep / 70) * [1.08, 1.15, 1, tune.winter_demand][s.q % 4] * o.draw * (s.event?.mod?.arrivals || 1) * Board.arrivals(s) * (.95 + rng() * .1)));
@@ -223,7 +224,7 @@ function nextQuarter() {
   if (s.q + 1 >= tune.quarters) { s.gained = GRADES[gradeOf(s)]; scene = 'results'; store.set(null); sfx.goal(); return; }
   if (yr) { s.yearGoal = Math.round(Math.max(yr.rev * 1.25, s.yearGoal * 1.1) / 1000) * 1000; s.yearRev = 0; for (const x of s.staff) x.wage = Math.round(x.wage * (1 + tune.wage_raise) / 10) * 10; }
   s.q++; s.led = ledger(); if (--s.trendLeft <= 0) { s.trend = s.next; s.trendLeft = 3 + Math.floor(rng() * 3); s.next = pick(Object.keys(THEMES).filter(t => t !== s.trend)); }
-  s.cands = newCands(s); s.goal = nextGoal(s); rollEvent(s); s.phase = 'plan'; Board.advance(s); Board.plan(s); if (s.news.length) (s.news.some(n => n.good) ? sfx.goal : sfx.sad)(); save();
+  s.cands = newCands(s); s.goal = nextGoal(s); rollEvent(s); s.phase = 'plan'; Board.advance(s); Board.plan(s); if (phone() && (s.news.length || s.event)) acts.tab('news'); if (s.news.length) (s.news.some(n => n.good) ? sfx.goal : sfx.sad)(); save();
 }
 
 // ---- Things the player does between quarters ------------------------------------------------
@@ -240,7 +241,7 @@ function launch() {
 }
 const acts = {
   start() { if (scene === 'title' && store.get() && ask !== 'new') { ask = 'new'; return; } ask = ''; plays++; try { localStorage.setItem(SAVE + '-plays', plays); } catch { /* no storage */ } reset(); scene = 'play'; save(); sfx.bell(); }, cont() { const d = store.get(); if (!d) return; reset(); Object.assign(state, d.s, { run: null, report: null, phase: 'plan', led: { ...ledger(), ...d.s.led } }); if (d.s.openCash === undefined) { const s = state, h = last(s); s.paid = 4500; s.openCash = h ? h.cash : 4000; s.intan = Math.min(s.fixed, sum([...s.done, ...(s.proj ? [s.proj.id] : [])], k => PROJECTS[k].cost)); } /* a save from before the statements */ seed = d.seed; scene = 'play'; },
-  title() { scene = 'title'; }, tab(v) { tab = v; ask = ''; }, make() { openMaker(); }, edit(v) { openMaker(+v); }, close() { maker = null; }, launch,
+  title() { scene = 'title'; }, tab(v) { tab = v; ask = ''; $('side').scrollTop = 0; }, make() { openMaker(); }, edit(v) { openMaker(+v); }, close() { maker = null; }, launch,
   mdest(v) { maker.dest = v; maker.themes = topThemes(v); maker.price = fairPrice(maker); }, mhotel(v) { const k = maker.price / costOf(state, maker); maker.hotel = +v; maker.price = Math.round(costOf(state, maker) * k); }, mnight(v) { const k = maker.price / costOf(state, maker); maker.nights = +v; maker.price = Math.round(costOf(state, maker) * k); },
   mtheme(v) { const t = maker.themes; if (t.includes(v)) { if (t.length > 1) maker.themes = t.filter(x => x !== v); } else maker.themes = [...t, v].slice(-2); },
   drop(v) { if (ask !== 'drop' + v) { ask = 'drop' + v; return; } state.pkgs = state.pkgs.filter(p => p.id !== +v); ask = ''; save(); },
@@ -257,15 +258,15 @@ const acts = {
   proj(v) { const s = state, P = PROJECTS[v]; if (Board.canStart(s, v) || !pay(P.cost)) return; s.fixed += P.cost; s.intan += P.cost; s.led.projc += P.cost; s.proj = { id: v, left: P.q }; s.log.push({ q: s.q, id: 'proj', title: '프로젝트 시작', t: P.name }); sfx.stamp(); toast(`${P.name} 프로젝트를 시작했습니다`); save(); },
   borrow(v) { const s = state; if (s.debt + +v > Board.limit(s)) return; s.debt += +v; s.cash += +v; s.led.bor += +v; sfx.coin(); save(); }, repay(v) { const s = state, x = Math.min(+v, s.debt); if (!pay(x)) return; s.debt -= x; s.led.rep += x; save(); },
   rd(v) { const [k, l] = v.split(':'); state.rd[k] = +l; save(); },
-  books() { if (state.phase !== 'run') Books.open = { tab: state.hist.some(h => h.b) ? 'pl' : 'bs', by: 'q', back: 0 }; }, bktab(v) { Books.open.tab = v; Books.open.back = 0; }, bkby(v) { Books.open.by = v; Books.open.back = 0; }, bkback(v) { Books.open.back = Math.max(0, Books.open.back + v * 4); }, bkclose() { Books.open = null; },
+  books() { if (state.phase !== 'run') Books.open = { tab: state.hist.some(h => h.b) ? 'pl' : 'bs', by: 'q', back: 0 }; }, bktab(v) { Books.open.tab = v; Books.open.back = 0; }, bkby(v) { Books.open.by = v; Books.open.back = 0; }, bkback(v) { Books.open.back = Math.max(0, Books.open.back + v * (phone() ? 2 : 4)); }, bkclose() { Books.open = null; },
   go() { startQuarter(); }, speed(v) { speed = +v; }, pause() { if (scene === 'play' && state.phase === 'run') scene = 'pause'; else if (scene === 'pause') scene = 'play'; }, mute() { setMuted(!muted); }, next() { nextQuarter(); }, choice(v) { choose(+v); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; b.blur(); if (state.phase !== 'plan' && ['make', 'edit', 'drop', 'hire', 'fire', 'role', 'office', 'open', 'partner', 'decide', 'mnext', 'xhire', 'xfire', 'budget', 'rd', 'proj', 'borrow', 'repay'].includes(a)) return; if (['tab', 'mdest', 'mhotel', 'mnight', 'mtheme', 'speed', 'close', 'role', 'budget', 'rd', 'books', 'bktab', 'bkby', 'bkback', 'bkclose'].includes(a)) sfx.click(); acts[a](b.dataset.v); dirty = true; });
 document.addEventListener('input', e => { const t = e.target; if (t.dataset.p === 'maker') { maker.price = +t.value; $('mprice').innerHTML = priceLine(maker); $('mreact').innerHTML = reaction(state, maker); } else if (t.dataset.p) { const p = state.pkgs.find(x => x.id === +t.dataset.p); p.price = +t.value; $('pr' + p.id).innerHTML = priceLine(p); } });
 document.addEventListener('change', e => { if (e.target.dataset.p) { e.target.blur(); save(); dirty = true; } });
-let drag = null; const cv = $('game');
-cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }); cv.addEventListener('pointerup', () => drag = null);
-cv.addEventListener('pointermove', e => { if (!drag) return; const k = .025 / View.pan.zoom, dx = (e.clientX - drag[0]) * k, dy = (e.clientY - drag[1]) * k * 1.6; drag = [e.clientX, e.clientY]; View.pan.x = clamp(View.pan.x - dx * .89 - dy * .46, -12, 12); View.pan.z = clamp(View.pan.z + dx * .46 - dy * .89, -10, 10); });
+let drag = null, pinch = 0; const cv = $('game'), touches = new Map(), spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }; // two fingers zoom
+cv.addEventListener('pointerdown', e => { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) pinch = spread(); drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { touches.delete(e.pointerId); drag = null; });
+cv.addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { const n = spread(); View.pan.zoom = clamp(View.pan.zoom * n / Math.max(1, pinch), .7, 3); pinch = n; return; } if (!drag) return; const k = phone() ? View.perPx : .025 / View.pan.zoom, dx = (e.clientX - drag[0]) * k, dy = (e.clientY - drag[1]) * k * 1.6; drag = [e.clientX, e.clientY]; View.pan.x = clamp(View.pan.x - dx * .89 - dy * .46, -12, 12); View.pan.z = clamp(View.pan.z + dx * .46 - dy * .89, -10, 10); });
 cv.addEventListener('wheel', e => { e.preventDefault(); View.pan.zoom = clamp(View.pan.zoom * Math.exp(-e.deltaY * .0012), .7, 3); }, { passive: false });
 
 // ---- Screens (HTML over the 3D office) ------------------------------------------------------
@@ -298,8 +299,8 @@ const LOST = { wait: ['너무 오래 기다려서', '상담 직원이 부족합�
 function sidePanel(s) {
   if (s.phase === 'run') { const r = s.run, l = s.led, qn = r.visitors.filter(v => v.st === 'queue').length, sales = s.staff.filter(x => x.role === 'sales'), busy = sales.filter(x => r.visitors.some(v => v.staff === x.id)).length, gs = s.staff.filter(x => x.role === 'guide'), cap = Math.floor(sum(gs, g => Math.floor(guideCap(s, g)))), ld = sum(Object.values(r.load), x => x);
     return `<h2>영업 중</h2><div class="big"><div><span>계약</span><b>${l.deals}건</b></div><div><span>매출</span><b>${won(l.rev)}</b></div></div><h3>막힌 곳</h3><p class="line"><span>기다리는 손님</span><b class="${qn > sales.length * 2 ? 'bad' : ''}">${qn}팀</b></p>${bar(qn / Math.max(4, sales.length * 3), qn > sales.length * 2 ? 'red' : '')}<p class="line"><span>바쁜 상담 직원</span><b>${busy} / ${sales.length}명</b></p>${bar(busy / Math.max(1, sales.length))}<p class="line"><span>가이드 동행</span><b class="${ld >= cap ? 'bad' : ''}">${ld} / ${cap}팀</b></p>${bar(cap ? ld / cap : 0, ld >= cap ? 'red' : '')}${Board.online(s) ? `<p class="line"><span>앱 예약 계약</span><b>${l.web}건</b></p>` : ''}<h3>그냥 간 손님</h3>${Object.entries(l.lost).map(([k, v]) => `<p class="line"><span>${LOST[k][0]}</span><b class="${v ? 'bad' : ''}">${v}팀</b></p>`).join('')}<h3>상품별 계약</h3>${s.pkgs.map(p => `<p class="line"><span>${DESTS[p.dest].name}</span><b>${p.sold}건 · ${won(p.rev)}</b></p>`).join('')}<p class="dim">손님 한 명이 일행 ${tune.people_per_party}명씩을 대표합니다.</p>`; }
-  const T = [['org', '경영진'], ['plan', '전략'], ['tech', '기술'], ['pkg', '패키지'], ['staff', '직원'], ['firm', '사무실'], ['fin', '실적']], head = `<nav>${T.map(([k, n]) => btn('tab', n, k, tab === k ? 'on' : '')).join('')}${btn('books', '재무제표')}</nav>`;
-  if (tab === 'org') return head + Board.orgView(s); if (tab === 'plan') return head + Board.planView(s); if (tab === 'tech') return head + Tech.view(s);
+  const T = [['org', '경영진'], ['plan', '전략'], ['tech', '기술'], ['pkg', '패키지'], ['staff', '직원'], ['firm', '사무실'], ['fin', '실적']]; if (phone()) T.unshift(['news', s.event?.choices && s.event.done === undefined ? '소식<i class="dot"></i>' : '소식']); else if (tab === 'news') tab = 'org'; const head = `<nav>${T.map(([k, n]) => btn('tab', n, k, tab === k ? 'on' : '')).join('')}${btn('books', '재무제표')}</nav>`;
+  if (tab === 'news') return head + `<div class="feed">${leftCards(s)}</div>`; if (tab === 'org') return head + Board.orgView(s); if (tab === 'plan') return head + Board.planView(s); if (tab === 'tech') return head + Tech.view(s);
   if (tab === 'pkg') return head + `<p class="line"><span>판매 중</span><b>${s.pkgs.length} / ${maxPkgs(s)}칸</b></p>` + s.pkgs.map(p => `<article class="pkg">${pimg(p.dest)}<div><h4>${DESTS[p.dest].name}</h4><p>${spec(p)}</p><p class="price" id="pr${p.id}">${priceLine(p)}</p>${slider(p, p.id)}<p class="two"><span>신선도</span>${bar(p.fresh, p.fresh < .65 ? 'red' : 'mint')}<span>품질</span>${bar(p.quality)}</p>${p.last ? `<p class="dim">지난 분기 ${p.last.sold}건, 만족도 ${p.last.sat}점</p>` : '<p class="dim">새 상품</p>'}<div class="row">${btn('edit', `새단장 ${won(Math.round(feeOf(p) * tune.refresh_rate / 10) * 10)}`, p.id)}${btn('drop', ask === 'drop' + p.id ? '정말 내릴까요?' : '판매 중지', p.id, ask === 'drop' + p.id ? 'warn' : 'thin')}</div></div></article>`).join('') + btn('make', '새 패키지 만들기', '', 'wide ' + (s.pkgs.length ? '' : 'hot pulse')) + `<p class="dim">기획 직원 한 명마다 판매 칸이 하나씩 늘어납니다. (최대 6칸)</p>`;
   if (tab === 'staff') { const sk = x => Object.keys(ROLES).map(r => `<span>${ROLES[r].name}</span>${bar(x.sk[r] / 5, r === x.role ? '' : 'mute')}`).join('');
     return head + `<p class="line"><span>직원</span><b>${s.staff.length} / ${OFFICES[s.level].cap}명 · 분기 급여 ${won(sum(s.staff, x => x.wage))}</b></p>` + s.staff.map(x => `<article><h4>${x.name}<small>${won(x.wage)} / 분기</small></h4><div class="skills">${sk(x)}</div><div class="row seg">${Object.keys(ROLES).map(r => btn('role', ROLES[r].name, x.id + ':' + r, x.role === r ? 'on' : '')).join('')}${btn('fire', ask === 'fire' + x.id ? `퇴직금 ${won(Math.round(x.wage * .3 / 10) * 10)}` : '해고', x.id, ask === 'fire' + x.id ? 'warn' : 'thin')}</div></article>`).join('')
@@ -335,7 +336,7 @@ function reportView(s) {
   <p class="verdict ${r.won ? 'good' : ''}"><b>${r.won ? '목표 달성' : '목표 실패'}</b> ${goalText(r.goal)}${r.won ? ` · 보상 ${won(r.prize)}` : ''}</p>${r.yr ? `<p class="verdict ${r.yr.ok ? 'good' : ''}"><b>${r.yr.y}년 차 마감</b> 연매출 ${won(r.yr.rev)} / 목표 ${won(r.yr.goal)}${r.yr.ok ? ` · 보너스 ${won(r.yr.prize)}` : ''}</p>` : ''}${s.neg ? `<p class="verdict bad"><b>${broke ? '파산' : '파산 위기'}</b> ${broke ? '두 분기 연속 현금이 바닥났습니다.' : '다음 분기 말에도 현금이 마이너스면 파산합니다.'}</p>` : ''}
   <div class="row end">${btn('books', '재무제표 <kbd>F</kbd>')}${btn('next', `${broke ? '문을 닫는다' : s.q + 1 >= tune.quarters ? '10년 결산 보기' : '다음 분기 준비'} <kbd>Enter</kbd>`, '', 'hot')}</div></div>`;
 }
-const HELP = '<ul class="keys"><li><kbd>마우스</kbd> 버튼 누르기, 끌어서 화면 이동, 휠로 확대</li><li><kbd>Space</kbd> 영업 시작, 멈춤</li><li><kbd>1</kbd> <kbd>2</kbd> 영업 속도, 회의에서는 선택지 고르기</li><li><kbd>Enter</kbd> 확인 · <kbd>F</kbd> 재무제표 · <kbd>M</kbd> 소리</li></ul>';
+const HELP = '<ul class="keys touch"><li>버튼을 눌러 결정하고 영업을 시작하세요</li><li>사무실은 끌어서 옮기고, 두 손가락으로 확대</li></ul><ul class="keys desk"><li><kbd>마우스</kbd> 버튼 누르기, 끌어서 화면 이동, 휠로 확대</li><li><kbd>Space</kbd> 영업 시작, 멈춤</li><li><kbd>1</kbd> <kbd>2</kbd> 영업 속도, 회의에서는 선택지 고르기</li><li><kbd>Enter</kbd> 확인 · <kbd>F</kbd> 재무제표 · <kbd>M</kbd> 소리</li></ul>';
 function endView(s, lost) {
   const best = s.hist.reduce((a, b) => b.profit > a.profit ? b : a, s.hist[0] || { q: 0, profit: 0 });
   return `<div class="card end"><p class="dim">${lost ? '폐업 신고서' : '창업 10년 결산'}</p><h1>${s.gained}</h1><div class="big">${[['최종 순자산', won(assets(s))], ['누적 매출', won(sum(s.hist, h => h.rev))], ['평판', Math.round(s.rep) + '점'], ['회사 단계', STAGES[s.stage].name]].map(x => `<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>${chart(s.hist)}<p>${lost ? '급여와 임대료는 손님이 없어도 나갑니다. 다음에는 겨울이 오기 전에 현금을 남겨 두세요.' : `가장 잘한 분기는 ${yearOf(best.q) + 1}년 차 ${SEASONS[best.q % 4]}, 이익 ${won(best.profit)}입니다.${gradeOf(s) < 3 ? ` 다음 등급은 ${GRADES[gradeOf(s) + 1]}입니다.` : ''}`}</p>${Board.logView(s, 5)}<div class="row end">${btn('books', '재무제표 <kbd>F</kbd>')}${btn('title', '처음 화면', '', 'thin')}${btn('start', '1년 차부터 다시 <kbd>Enter</kbd>', '', 'hot')}</div></div>`;
@@ -348,7 +349,8 @@ function paint() { // HTML follows the state; live numbers refresh a few times a
   html('over', scene === 'title' ? `<div class="title"><p>골목 여행사에서 업계 1위까지, 10년</p><h1>${TITLE}</h1><div class="row">${store.get() ? btn('cont', '이어하기 <kbd>Enter</kbd>', '', 'hot') + btn('start', ask === 'new' ? '저장된 회사를 지우고 시작' : '새로 창업하기', '', ask === 'new' ? 'warn' : '') : btn('start', '창업하기 <kbd>Enter</kbd>', '', 'hot')}</div>${HELP}</div>`
     : Books.open && inGame ? `<div class="shade">${Books.view(s)}</div>` : scene === 'pause' ? `<div class="shade"><div class="card pausebox"><h2>잠시 멈춤</h2>${HELP}<div class="row end">${btn('title', '처음 화면', '', 'thin')}${btn('pause', '계속하기 <kbd>Space</kbd>', '', 'hot')}</div><p class="dim">처음 화면으로 나가면 이번 분기는 처음부터 다시 합니다.</p></div></div>`
     : scene === 'over' ? `<div class="shade">${endView(s, true)}</div>` : scene === 'results' ? `<div class="shade">${endView(s, false)}</div>` : s.phase === 'report' && inGame ? `<div class="shade">${reportView(s)}</div>` : s.partner.length && inGame ? `<div class="shade">${Board.partnerView(s)}</div>` : s.meet && s.phase === 'plan' && inGame ? `<div class="shade">${Board.meetView(s)}</div>` : maker && inGame ? `<div class="shade">${makerView(s)}</div>` : '');
-  View.leftPx = inGame ? $('left').offsetWidth : innerWidth * .36; View.rightPx = inGame ? $('side').offsetWidth : 0;
+  if (phone()) { const t = document.querySelector('.title'); View.leftPx = View.rightPx = 0; View.topPx = inGame ? $('top').offsetHeight : t ? t.offsetTop + t.offsetHeight : 0; View.botPx = inGame ? innerHeight - $('side').offsetTop : 0; }
+  else { View.topPx = View.botPx = 0; View.leftPx = inGame ? $('left').offsetWidth : innerWidth * .36; View.rightPx = inGame ? $('side').offsetWidth : 0; }
 }
 
 // ---- Scenes ---------------------------------------------------------------------------------
