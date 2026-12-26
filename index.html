@@ -11,13 +11,23 @@
 <meta property="og:url" content="https://lotus-hotdog.github.io/happybubu-game-world/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='8' width='28' height='17' rx='8' fill='%232b2440'/%3E%3Cpath d='M8 16h7M11.500 12.500v7' stroke='%23ffd23e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='16.500' r='3' fill='%23ff7f9f'/%3E%3C/svg%3E">
 <style>
-  :root { --ink: #2b2440; }
+  :root { --ink: #2b2440; --tabs: 3.75rem; }
+  html { scroll-behavior: smooth; }
   * { box-sizing: border-box; }
   body { margin: 0; color: var(--ink); background: #fff; font: 500 1.0625rem/1.65 "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; }
   .in { max-width: 1120px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px); }
   header.in { padding-top: clamp(40px, 8vw, 84px); padding-bottom: clamp(28px, 5vw, 52px); }
   h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 4.5rem); font-weight: 900; line-height: 1.1; letter-spacing: -.03em; }
   header p { margin: 14px 0 0; font-size: 1.15rem; max-width: 34em; }
+  .tabs { position: sticky; top: 0; z-index: 10; height: var(--tabs); background: #fff; border-bottom: 3px solid var(--ink); }
+  .tabs .in { position: relative; display: flex; align-items: center; gap: 6px; height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs .in::-webkit-scrollbar { display: none; }
+  .tabs a { flex: none; padding: 7px 15px; border: 3px solid transparent; border-radius: 12px; color: var(--ink); font-size: 1rem; font-weight: 800; line-height: 1.5; text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s; }
+  .tabs a:first-child { margin-left: -18px; }
+  .tabs a:hover { background: #efedf5; }
+  .tabs a[aria-current] { background: var(--bg); color: var(--fg); border-color: var(--edge); }
+  .tabs a:focus-visible { outline-offset: -1px; }
+  .game, .game a { scroll-margin-top: var(--tabs); }
   .game { background: var(--bg); color: var(--fg); padding: clamp(28px, 5vw, 60px) 0; }
   .row { display: grid; grid-template-columns: 1.45fr 1fr; gap: clamp(22px, 4vw, 52px); align-items: center; }
   .shot { display: block; border: 4px solid var(--edge); border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 9; }
@@ -39,8 +49,8 @@
   .lantern { --bg: #12143a; --fg: #f4e3c1; --edge: #c98a3c; --btn: #f0a347; --btnfg: #12143a; }
   footer.in { padding-top: 32px; padding-bottom: 56px; }
   footer p { margin: 0; max-width: 44em; }
-  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } .play { display: block; text-align: center; } }
-  @media (prefers-reduced-motion: reduce) { .shot img { transition: none; } .shot:hover img { transform: none; } }
+  @media (max-width: 760px) { .tabs a:first-child { margin-left: -8px; } .row { grid-template-columns: 1fr; } .play { display: block; text-align: center; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tabs a { transition: none; } .shot img { transition: none; } .shot:hover img { transform: none; } }
 </style>
 </head>
 <body>
@@ -48,36 +58,82 @@
   <h1>해피부부의 게임월드</h1>
   <p>설치 없이 휴대폰과 컴퓨터에서 바로 할 수 있어요.</p>
 </header>
+<nav class="tabs" aria-label="게임 목록"><div class="in">
+  <a class="dish" href="#dish">설거지 특공대</a>
+  <a class="paldo" href="#paldo">팔도 특공대</a>
+  <a class="wash" href="#wash">뽀득뽀득 세차장</a>
+  <a class="move" href="#move">이삿짐 대소동</a>
+  <a class="burger" href="#burger">척척 버거</a>
+  <a class="stall" href="#stall">둘이서 포장마차</a>
+  <a class="lantern" href="#lantern">세 개의 등불</a>
+</div></nav>
 <main>
-  <section class="game dish"><div class="in row">
+  <section class="game dish" id="dish"><div class="in row">
     <a class="shot" href="https://dish-squad.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/dish-squad.webp" width="1280" height="720" alt=""></a>
     <div><h2>설거지 특공대</h2><p>고무장갑 비행기를 타고 거품을 쏴 설거지거리를 닦아요. 깨끗해진 그릇을 받아 식세기를 채우고 돌리면 물살이 싱크대를 쓸어버려요.</p><p class="who">온라인 2명 · 혼자도 가능</p><a class="play" href="https://dish-squad.onrender.com" aria-label="설거지 특공대 하기">게임 하기</a></div>
   </div></section>
-  <section class="game paldo"><div class="in row">
+  <section class="game paldo" id="paldo"><div class="in row">
     <a class="shot" href="https://paldo-squad.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/paldo-squad.webp" width="1280" height="720" alt=""></a>
     <div><h2>팔도 특공대</h2><p>복서, 태권도, 씨름 장사, 댄서까지 일곱 선수 중에 골라 전국 18개 도시의 거리를 돌며 싸워요. 길 끝에는 그 동네 보스가 기다려요.</p><p class="who">온라인 최대 4명 · 혼자도 가능<br>휴대폰은 가로로 돌리면 더 크게 보여요</p><a class="play" href="https://paldo-squad.onrender.com" aria-label="팔도 특공대 하기">게임 하기</a></div>
   </div></section>
-  <section class="game wash"><div class="in row">
+  <section class="game wash" id="wash"><div class="in row">
     <a class="shot" href="https://squeaky-wash.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/squeaky-wash.webp" width="1280" height="720" alt=""></a>
     <div><h2>뽀득뽀득 세차장</h2><p>꼬질꼬질한 차를 문질러 닦고, 번 돈으로 직원과 기계를 들여요. 경차로 시작해 공룡 화석과 UFO까지 씻으러 와요.</p><p class="who">혼자 · 자동 저장</p><a class="play" href="https://squeaky-wash.onrender.com" aria-label="뽀득뽀득 세차장 하기">게임 하기</a></div>
   </div></section>
-  <section class="game move"><div class="in row">
+  <section class="game move" id="move"><div class="in row">
     <a class="shot" href="https://both-ends-7pdz.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/both-ends.webp" width="1280" height="720" alt=""></a>
     <div><h2>이삿짐 대소동</h2><p>소파 한쪽은 내가, 반대쪽은 친구가 들어요. 좁은 문과 계단을 빙글 돌려 빠져나와 트럭에 실으세요.</p><p class="who">온라인 2명 · 혼자면 봇과 함께</p><a class="play" href="https://both-ends-7pdz.onrender.com" aria-label="이삿짐 대소동 하기">게임 하기</a></div>
   </div></section>
-  <section class="game burger"><div class="in row">
+  <section class="game burger" id="burger"><div class="in row">
     <a class="shot" href="https://stack-and-pass.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/stack-and-pass.webp" width="1280" height="720" alt="" loading="lazy"></a>
     <div><h2>척척 버거</h2><p>주문은 포장 담당만 보고, 불판은 주방 담당만 만져요. 둘이 척척 주고받으며 점심 손님을 받으세요.</p><p class="who">온라인 2명 · 혼자면 봇과 함께</p><a class="play" href="https://stack-and-pass.onrender.com" aria-label="척척 버거 하기">게임 하기</a></div>
   </div></section>
-  <section class="game stall"><div class="in row">
+  <section class="game stall" id="stall"><div class="in row">
     <a class="shot" href="https://two-at-the-stall.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/two-at-the-stall.webp" width="1280" height="720" alt=""></a>
     <div><h2>둘이서 포장마차</h2><p>한 명은 반죽과 속을 준비해 건네고, 한 명은 불판에서 구워요. 겨울밤 포장마차에 밀려드는 주문을 함께 받아 내세요.</p><p class="who">온라인 2명 · 혼자면 봇과 함께</p><a class="play" href="https://two-at-the-stall.onrender.com" aria-label="둘이서 포장마차 하기">게임 하기</a></div>
   </div></section>
-  <section class="game lantern"><div class="in row">
+  <section class="game lantern" id="lantern"><div class="in row">
     <a class="shot" href="https://three-lanterns.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/three-lanterns.webp" width="1280" height="720" alt="" loading="lazy"></a>
     <div><h2>세 개의 등불</h2><p>등불을 들고 몰려오는 괴물 떼를 막으며 새벽까지 버텨요. 가까이 모이면 빛이 합쳐져 더 강해져요.</p><p class="who">온라인 1~3명 · 순위표</p><a class="play" href="https://three-lanterns.onrender.com" aria-label="세 개의 등불 하기">게임 하기</a></div>
   </div></section>
 </main>
 <footer class="in"><p>온라인 게임은 한동안 아무도 안 하면 서버가 쉬어요. 처음 열 때 1분쯤 걸릴 수 있으니 잠시만 기다려 주세요.</p></footer>
+<script>
+(() => {
+  const nav = document.querySelector('.tabs'), strip = nav.firstElementChild, tabs = [...strip.children];
+  const games = tabs.map(t => document.querySelector(t.hash)), foot = document.querySelector('footer');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const under = new Set(); // games crossing the reading line, a little below the tabs
+  let now = -1, atEnd = false, held = false, timer = 0, line, end;
+  function show(i) {
+    if (i < 0 || i === now) return;
+    if (now >= 0) tabs[now].removeAttribute('aria-current');
+    now = i; const t = tabs[i]; t.setAttribute('aria-current', 'true');
+    strip.scrollTo({ left: t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+  }
+  function read() {
+    if (held) return;
+    if (atEnd) show(games.length - 1);
+    else if (under.size) show(games.findLastIndex(g => under.has(g)));
+    else if (games[0].getBoundingClientRect().top > 0) show(0); // still above the first game
+  }
+  function watch() {
+    line?.disconnect(); end?.disconnect(); under.clear();
+    const y = nav.offsetHeight + Math.min(120, innerHeight / 4) | 0;
+    line = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? under.add(e.target) : under.delete(e.target); read(); }, { rootMargin: `${-y}px 0px ${y + 1 - innerHeight}px 0px` });
+    games.forEach(g => line.observe(g));
+    // The last games cannot reach the top of a tall screen: the end of the page counts as the last one.
+    end = new IntersectionObserver(([e]) => { atEnd = e.intersectionRatio > .98; read(); }, { threshold: [0, .99] });
+    end.observe(foot);
+  }
+  // A pressed tab stays lit while the page glides past the games in between.
+  const hold = () => { held = true; clearTimeout(timer); timer = setTimeout(() => { held = false; }, 200); };
+  strip.addEventListener('click', e => { const i = tabs.indexOf(e.target.closest('a')); if (i >= 0) { hold(); show(i); } });
+  addEventListener('scroll', () => { if (held) hold(); }, { passive: true });
+  for (const own of ['wheel', 'touchmove']) addEventListener(own, e => { if (held && !nav.contains(e.target)) { held = false; read(); } }, { passive: true });
+  addEventListener('resize', watch);
+  show(0); watch();
+})();
+</script>
 </body>
 </html>
