@@ -61,9 +61,21 @@
   .lantern { --bg: #12143a; --fg: #f4e3c1; --edge: #c98a3c; --btn: #f0a347; --btnfg: #12143a; }
   footer.in { padding-top: 32px; padding-bottom: 56px; }
   footer p { margin: 0; max-width: 44em; }
+  @media (max-width: 760px) { /* the first game's button fits on a phone's first screen */
+    :root { --tabs: 3.125rem; }
+    header.in { padding-top: 30px; padding-bottom: 18px; } header p { margin-top: 8px; }
+    .tabs a { padding-top: 5px; padding-bottom: 5px; }
+    .game { padding: 22px 0; } .row { gap: 16px; } h2 { margin-bottom: 3px; } .game p { margin-bottom: 8px; line-height: 1.5; } .play { margin-top: 2px; padding-top: 10px; padding-bottom: 10px; }
+    .short header.in { padding-top: 18px; padding-bottom: 12px; } .short .shot { aspect-ratio: 2.4; }
+  }
   @media (max-width: 760px) { .tabs a:first-child { margin-left: -8px; } .row { grid-template-columns: 1fr; } .play { display: block; text-align: center; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tabs a { transition: none; } .shot img { transition: none; } .shot:hover img { transform: none; } }
 </style>
+<script>
+  // A short phone screen (a small phone, or a page opened inside another app) gets lower pictures.
+  // Read once, so nothing jumps when the browser's own bars slide away.
+  if (innerWidth <= 760 && innerHeight < innerWidth * .55 + 415) document.documentElement.classList.add('short');
+</script>
 </head>
 <body>
 <header class="in">
