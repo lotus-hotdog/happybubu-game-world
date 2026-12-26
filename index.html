@@ -30,9 +30,11 @@
   h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 4.5rem); font-weight: 900; line-height: 1.1; letter-spacing: -.03em; }
   header p { margin: 14px 0 0; font-size: 1.15rem; max-width: 34em; }
   .tabs { position: sticky; top: 0; z-index: 10; height: var(--tabs); background: #fff; border-bottom: 3px solid var(--ink); }
-  .tabs .in { position: relative; display: flex; align-items: center; gap: 6px; height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs .in { position: relative; display: flex; align-items: center; gap: var(--gap, 6px); height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .tabs .in::-webkit-scrollbar { display: none; }
-  .tabs a { flex: none; padding: 7px 15px; border: 3px solid transparent; border-radius: 12px; color: var(--ink); font-size: 1rem; font-weight: 800; line-height: 1.5; text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s; }
+  .tabs::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 40px; background: linear-gradient(to right, rgba(255, 255, 255, 0), #fff); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .tabs.more::after { opacity: 1; }
+  .tabs a { flex: none; padding: 7px var(--pad, 15px); border: 3px solid transparent; border-radius: 12px; color: var(--ink); font-size: 1rem; font-weight: 800; line-height: 1.5; text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s; }
   .tabs a:first-child { margin-left: -18px; }
   .tabs a:hover { background: #efedf5; }
   .tabs a[aria-current] { background: var(--bg); color: var(--fg); border-color: var(--edge); }
@@ -119,7 +121,28 @@
     if (i < 0 || i === now) return;
     if (now >= 0) tabs[now].removeAttribute('aria-current');
     now = i; const t = tabs[i]; t.setAttribute('aria-current', 'true');
-    strip.scrollTo({ left: t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+    center(calm.matches ? 'auto' : 'smooth');
+  }
+  function center(behavior) { const t = tabs[now]; strip.scrollTo({ left: t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2, behavior }); }
+  // The fade on the right says "more this way"; it goes once the last tab is reached.
+  function fade() { nav.classList.toggle('more', strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 4); }
+  // Spaces the tabs so that, on any phone width, the edge cuts a name after its first letters.
+  let fitted = 0;
+  function fit() {
+    const wide = strip.clientWidth; if (wide === fitted) return;
+    fitted = wide; nav.style.removeProperty('--pad'); nav.style.removeProperty('--gap');
+    if (strip.scrollWidth > wide) {
+      const PEEK = 31, base = parseFloat(getComputedStyle(tabs[0]).paddingLeft), first = tabs[0].offsetLeft + 3;
+      const words = tabs.map(t => t.offsetWidth - 2 * base - 6);
+      let best = null;
+      for (let pad = 8; pad <= 20; pad += .25) {
+        const gap = 2 + (pad - 8) * 2 / 3; let x = first + pad; // x: where this name's letters start
+        words.forEach((w, i) => { const off = Math.abs(wide - PEEK - x) * 10 + Math.abs(pad - base); if (i && (!best || off < best.off)) best = { off, pad, gap }; x += w + 2 * pad + 6 + gap; });
+      }
+      nav.style.setProperty('--pad', best.pad + 'px'); nav.style.setProperty('--gap', best.gap + 'px');
+    }
+    if (now >= 0) center('auto');
+    fade();
   }
   function read() {
     if (held) return;
@@ -141,8 +164,9 @@
   strip.addEventListener('click', e => { const i = tabs.indexOf(e.target.closest('a')); if (i >= 0) { hold(); show(i); } });
   addEventListener('scroll', () => { if (held) hold(); }, { passive: true });
   for (const own of ['wheel', 'touchmove']) addEventListener(own, e => { if (held && !nav.contains(e.target)) { held = false; read(); } }, { passive: true });
-  addEventListener('resize', watch);
-  show(0); watch();
+  strip.addEventListener('scroll', fade, { passive: true });
+  addEventListener('resize', () => { fit(); watch(); });
+  fit(); show(0); watch();
 })();
 </script>
 </body>
