@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>해피부부의 게임월드</title>
-<meta name="description" content="설치 없이 브라우저에서 바로 하는 게임 열두 개">
+<meta name="description" content="설치 없이 브라우저에서 바로 하는 게임 열세 개">
 <meta property="og:title" content="해피부부의 게임월드">
-<meta property="og:description" content="설치 없이 브라우저에서 바로 하는 게임 열두 개">
+<meta property="og:description" content="설치 없이 브라우저에서 바로 하는 게임 열세 개">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://lotus-hotdog.github.io/happybubu-game-world/img/share-12games.jpg">
+<meta property="og:image" content="https://lotus-hotdog.github.io/happybubu-game-world/img/share-13games.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="해피부부의 게임월드, 열두 게임의 화면 모음">
+<meta property="og:image:alt" content="해피부부의 게임월드, 열세 게임의 화면 모음">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="해피부부의 게임월드">
-<meta name="twitter:description" content="설치 없이 브라우저에서 바로 하는 게임 열두 개">
-<meta name="twitter:image" content="https://lotus-hotdog.github.io/happybubu-game-world/img/share-12games.jpg">
-<meta name="twitter:image:alt" content="해피부부의 게임월드, 열두 게임의 화면 모음">
+<meta name="twitter:description" content="설치 없이 브라우저에서 바로 하는 게임 열세 개">
+<meta name="twitter:image" content="https://lotus-hotdog.github.io/happybubu-game-world/img/share-13games.jpg">
+<meta name="twitter:image:alt" content="해피부부의 게임월드, 열세 게임의 화면 모음">
 <meta property="og:url" content="https://lotus-hotdog.github.io/happybubu-game-world/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='8' width='28' height='17' rx='8' fill='%232b2440'/%3E%3Cpath d='M8 16h7M11.500 12.500v7' stroke='%23ffd23e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='16.500' r='3' fill='%23ff7f9f'/%3E%3C/svg%3E">
 <style>
@@ -52,6 +52,7 @@
   .play:hover { filter: brightness(1.07); }
   .play:active { transform: translateY(2px); }
   a:focus-visible { outline: 4px solid #4a8cff; outline-offset: 4px; }
+  .voxel { --bg: #1b2450; --fg: #e4f4ff; --edge: #0a0e24; --btn: #6fd8ff; --btnfg: #0a1a30; }
   .camp { --bg: #1d2f3f; --fg: #ffefd0; --edge: #0c161f; --btn: #ffb04a; --btnfg: #2a1505; }
   .plague { --bg: #14302a; --fg: #e9ffd9; --edge: #081612; --btn: #9aea6a; --btnfg: #0c2410; }
   .star { --bg: #3b1d2e; --fg: #ffe9d2; --edge: #180b18; --btn: #ff8a3c; --btnfg: #240d02; }
@@ -97,6 +98,7 @@
   <p>설치 없이 모바일·PC에서 바로 할 수 있어요.</p>
 </header>
 <nav class="tabs" aria-label="게임 목록"><div class="in">
+  <a class="voxel" href="#voxel">복셀 던전</a>
   <a class="camp" href="#camp">캠프 어웨이</a>
   <a class="plague" href="#plague">역병의 사도</a>
   <a class="star" href="#star">은하 변방 전투</a>
@@ -111,6 +113,10 @@
   <a class="lantern" href="#lantern">세 개의 등불</a>
 </div></nav>
 <main>
+  <section class="game voxel" id="voxel"><div class="in row">
+    <a class="shot" href="https://voxel-dungeon.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/voxel-dungeon.webp" width="1280" height="720" alt=""></a>
+    <div><h2>복셀 던전</h2><p>적을 얼려서 한 방에 깨뜨리고, 땅을 내리쳐 벽과 바닥까지 무너뜨리세요. 세 번의 습격을 버티면 얼음 동굴의 군주가 나타나요.</p><p class="who">온라인 2명 · 혼자도 가능<br>PC 전용 · 키보드와 마우스가 필요해요</p><a class="play" href="https://voxel-dungeon.onrender.com" aria-label="복셀 던전 하기">게임 하기</a></div>
+  </div></section>
   <section class="game camp" id="camp"><div class="in row">
     <a class="shot" href="https://camp-away.onrender.com" tabindex="-1" aria-hidden="true"><img src="img/camp-away.webp" width="1280" height="720" alt=""></a>
     <div><h2>캠프 어웨이: 안개섬 표류기</h2><p>낮에는 줍고 낚고 사냥하고, 밤에는 불을 지키세요. 유령 저택의 부탁을 들어주고 등대를 켜거나, 뗏목을 타고 떠나는 안개섬 이야기.</p><p class="who">혼자 · 생존과 캠핑 · 자동 저장</p><a class="play" href="https://camp-away.onrender.com" aria-label="캠프 어웨이: 안개섬 표류기 하기">게임 하기</a></div>
