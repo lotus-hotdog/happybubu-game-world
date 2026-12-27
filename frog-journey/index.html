@@ -214,13 +214,16 @@ function reset() { // a new journey, from the pond
 }
 function resume(from) { // the start of the place the frog had reached, with what it had eaten by then
   const tries = (state.tries || 0) + 1, t = Math.max(from.t, from === state.start ? state.t : 0);
-  Object.assign(state, { t, score: from.score, eaten: { ...from.eaten }, topCombo: from.topCombo, record: false, overT: 0, tries });
+  Object.assign(state, { t, score: from.score, eaten: { ...from.eaten }, topCombo: from.topCombo, record: false, overT: 0, tries, picked: from.picked });
   arrive(from.at);
+}
+function pick(i) { // start at any place; a trip that skipped places sets no record
+  reset(); resume({ at: i, t: 0, score: 0, eaten: {}, topCombo: 0, picked: i > 0 });
 }
 function arrive(i) {
   Object.assign(state, { at: i, here: 0, list: [], bits: [], pops: [], rings: [], say: null, sayT: 0, known: new Set(), slow: 0, freeze: 0, shake: 0, won: 0, caught: null, hunted: false, combo: 0, comboT: 0, spawnT: 0, roared: 0, bushes: [], hidden: false, awake: false, bigT: 0, wind: 0, windA: 0 });
   const p = P();
-  state.start = { at: i, t: state.t, score: state.score, eaten: { ...state.eaten }, topCombo: state.topCombo };
+  state.start = { at: i, t: state.t, score: state.score, eaten: { ...state.eaten }, topCombo: state.topCombo, picked: state.picked };
   state.frog = { x: p.w * (p.river ? 0.105 : 0.5), y: p.river ? 1430 : p.h * 0.55, r: tune.frog_r, vx: 0, vy: 0, flip: false, hop: 0, belly: 0, open: 0, tongue: null, rest: 0, aim: 0, squash: 0 };
   state.frog.px = state.frog.x; state.frog.py = state.frog.y;
   layout(i);
@@ -466,8 +469,8 @@ function effects(dt) {
   const hw = W / c.z / 2, hh = H / c.z / 2, over = 130, tx = p.w + over * 2 < hw * 2 ? p.w / 2 : clamp(f.x + f.vx * 0.18, hw - over, p.w - hw + over), ty = p.h + over * 2 < hh * 2 ? p.h / 2 : clamp(f.y + f.vy * 0.18, hh - over, p.h - hh + over), k = 1 - Math.exp(-dt * 6);
   c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
 }
-function saveBest(won) { const b = { place: state.at, won, time: state.t, last: LAST }; if (!best || (won && !best.won) || (won === best.won && (won ? b.time < best.time : b.place > best.place))) { best = b; state.record = true; store('frog-journey-best', b); } }
-function keep(at) { saved = at ? { ...state.start } : null; store('frog-journey-save', saved); } // the trip goes on from here next time
+function saveBest(won) { if (state.picked) return; const b = { place: state.at, won, time: state.t, last: LAST }; if (!best || (won && !best.won) || (won === best.won && (won ? b.time < best.time : b.place > best.place))) { best = b; state.record = true; store('frog-journey-best', b); } }
+function keep(at) { if (at && saved && saved.at > at) return; saved = at ? { ...state.start } : null; store('frog-journey-save', saved); } // the trip goes on from here next time
 
 // ---- Painting the world -----------------------------------------------------------------------------
 let ALPHA = 1;
@@ -636,7 +639,7 @@ const scenes = {
     draw() { drawnScene(3); const all = Object.keys(ART.props), cols = 9, cw = W / cols, ch = H / 5; all.forEach((k, i) => ART.with(ctx, (i % cols + 0.5) * cw, (Math.floor(i / cols) + 0.85) * ch, k in SLIM ? 38 : 50, false, 0, () => ART.prop(k, { t: 1, v: 0.6, a: '#7fa94c', b: '#c3d0c6' }))); PLACES.forEach((p, i) => ART.with(ctx, (i + 0.5) * cw, ch * 4.6, 42, false, 0, () => ART.frog({ t: 1, journey: i }))); },
   },
   title: {
-    update(dt) { state.t += dt; if (pressed('KeyN') || ((pressed('Enter') || pressed('Space')) && !saved)) { reset(); keep(0); scene = 'play'; } else if (pressed('Enter') || pressed('Space')) { reset(); resume(saved); scene = 'play'; } },
+    update(dt) { state.t += dt; if (pressed('KeyL')) scene = 'pick'; else if (pressed('KeyN') || ((pressed('Enter') || pressed('Space')) && !saved)) { reset(); keep(0); scene = 'play'; } else if (pressed('Enter') || pressed('Space')) { reset(); resume(saved); scene = 'play'; } },
     draw() {
       const tall = H > W, t = state.t, y = H * (tall ? 0.17 : 0.2); openAir(['#cdeaf0', '#fdf3cf'], '#ffe08a'); 
       hill(H * 0.73, '#7cc3b4', 10, 0.011, 1); ctx.fillStyle = tileOf('base0', PLACES[0].base, PLACES[0].spots, 60); ctx.save(); ctx.globalAlpha = 0.65; ctx.fillRect(0, H * 0.75, W, H * 0.25); ctx.restore();
@@ -650,11 +653,26 @@ const scenes = {
       multiplyPaper();
       const cx = tall ? W / 2 : W * 0.68, size = tall ? 100 : Math.min(112, W * 0.085);
       text('개구리 대장정', cx, y + 10, size, '#fffbe9', 'center', '#35543a', 900); text('먹고, 커지고, 떠나자!', cx, y + size * 0.95, 34, INK);
-      const py = tall ? H * 0.68 : H * 0.42, pw = tall ? W - 60 : Math.min(560, W * 0.52); card(cx - pw / 2, py, pw, 150, '#fffbe9');
+      const py = tall ? Math.min(H * 0.66, H - 400) : H * 0.4, pw = tall ? W - 60 : Math.min(560, W * 0.52); card(cx - pw / 2, py, pw, 150, '#fffbe9');
       [touch ? '화면을 끌면 이동' : 'WASD·방향키·마우스 누르기: 이동', '가까이 가면 혀가 저절로 낚아채요', '나보다 크면 도망, 작으면 꿀꺽!'].forEach((s, i) => text(s, cx, py + 32 + i * 43, 28));
       if (saved) { bigButton('Enter', `이어서: ${PLACES[saved.at].name}`, cx - 105, py + 172, 310); bigButton('KeyN', '처음부터', cx + 160, py + 172, 200, '#b7dd6c'); } else bigButton('Enter', '여행 시작', cx, py + 172, 300);
-      if (best) text(best.won ? `최고 기록: 세계 일주 ${clockText(best.time)}` : `최고 기록: ${PLACES[best.place].name}까지`, cx, py + 278, 26, INK, 'center', '#fff6dc');
+      bigButton('KeyL', '여행지 고르기', cx, py + 262, 300, '#8fd0e8');
+      if (best) text(best.won ? `최고 기록: 세계 일주 ${clockText(best.time)}` : `최고 기록: ${PLACES[best.place].name}까지`, cx, py + 366, 26, INK, 'center', '#fff6dc');
       soundButton(W - 76, 18);
+    },
+  },
+  pick: { // choose where to start: every place is open
+    update(dt) { state.t += dt; if (pressed('Escape') || pressed('KeyL')) { scene = 'title'; return; } for (let i = 0; i <= LAST; i++) if (pressed('Digit' + (i + 1))) { pick(i); scene = 'play'; return; } },
+    draw() {
+      const tall = W < 900, cols = tall ? 2 : 3, rows = Math.ceil(PLACES.length / cols), top = 112, gap = 16, cw = Math.min(400, (W - 40 - gap * (cols - 1)) / cols), ch = Math.min(tall ? 230 : 170, (H - top - 110 - gap * (rows - 1)) / rows), x0 = (W - cols * cw - gap * (cols - 1)) / 2;
+      openAir(['#cdeaf0', '#fdf3cf'], '#ffe08a'); text('어디로 떠날까요?', W / 2, 60, 48, '#fffbe9', 'center', '#35543a', 900);
+      PLACES.forEach((p, i) => {
+        const x = x0 + (i % cols) * (cw + gap), y = top + Math.floor(i / cols) * (ch + gap), r = Math.min(34, ch * 0.24), c = p.river || p; buttons.push({ key: 'Digit' + (i + 1), x: x + 8, y: y + 8, w: cw - 16, h: ch - 16 });
+        card(x, y, cw, ch, tileOf(p.river ? 'river' + i : 'base' + i, c.base, c.spots, p.river ? 90 : 60 + i), 20, 5);
+        ART.with(ctx, x + cw * 0.18, y + ch * 0.4, r, false, 0, () => ART.frog({ t: state.t, journey: i })); icon(p.king, x + cw * 0.82, y + ch * 0.38, r * 1.3);
+        card(x + 14, y + ch - 54, cw - 28, 42, '#fffbe9', 12, 3); text(p.name, x + 28, y + ch - 32, 26, INK, 'left'); text(p.country, x + cw - 28, y + ch - 32, 21, INK, 'right', 0, 600);
+      });
+      multiplyPaper(); bigButton('Escape', '돌아가기', W / 2, H - 92, 240, '#e9ded0');
     },
   },
   play: {
@@ -666,7 +684,7 @@ const scenes = {
       const f = state.frog, slow = state.slow > 0 ? 0.35 : 1; state.slow = Math.max(0, state.slow - dt);
       if (!f.tongue && f.rest <= 0 && !state.caught && !state.won) { const c = meal(); if (c) shoot(c); }
       music(dt); world(dt * slow); effects(dt);
-      if (state.won > 0) { state.won -= dt; if (state.won <= 0) { if (state.at < LAST) { scene = 'travel'; state.trip = 0; } else { saveBest(true); keep(0); state.overT = 0; scene = 'results'; } } else if (state.won < 0.02) state.won = 0.01; }
+      if (state.won > 0) { state.won -= dt; if (state.won <= 0) { if (state.at < LAST) { scene = 'travel'; state.trip = 0; } else { saveBest(true); if (!state.picked) keep(0); state.overT = 0; scene = 'results'; } } else if (state.won < 0.02) state.won = 0.01; }
     },
     draw() { paintWorld(); hud(); },
   },
@@ -711,7 +729,7 @@ const scenes = {
       for (const [a, r] of [[0.05, 60], [0.94, 72]]) ART.with(ctx, W * a, H * 0.84, r, false, 0, () => ART.prop('tree', { t, v: a }));
       ART.with(ctx, fx, fy + Math.sin(t * 2) * 5, fr, false, 0, () => ART.frog({ t, journey: LAST, belly: 0.75 + Math.sin(t * 3) * 0.12 })); multiplyPaper();
       const cx = tall ? W / 2 : W * 0.68, w = tall ? W - 40 : Math.min(700, W * 0.6), y = tall ? H * 0.52 : 40, h = tall ? H * 0.46 : H - 80; card(cx - w / 2, y, w, h, '#fffbe9', 28, 5);
-      text('세계의 왕을 다 삼켰다!', cx, y + 62, 48); text(`4cm 꼬마가 ${sizeText(LAST, 1)} 대왕 개구리가 됐어요`, cx, y + 118, 28); text(`여행 시간 ${clockText(state.t)} · 꿀꺽 ${state.score}번 · 최고 연속 ${state.topCombo}`, cx, y + 162, 26); if (state.record) text('새 기록!', cx, y + 204, 30, '#b0392b');
+      text(state.picked ? '남극의 왕을 삼켰다!' : '세계의 왕을 다 삼켰다!', cx, y + 62, 48); text(state.picked ? '연못부터 떠나면 세계 일주 기록이 남아요' : `4cm 꼬마가 ${sizeText(LAST, 1)} 대왕 개구리가 됐어요`, cx, y + 118, 28); text(`여행 시간 ${clockText(state.t)} · 꿀꺽 ${state.score}번 · 최고 연속 ${state.topCombo}`, cx, y + 162, 26); if (state.record) text('새 기록!', cx, y + 204, 30, '#b0392b');
       ctx.save(); ctx.translate(cx - W / 2, 0); menuOf(state.eaten, y + 250, w - 40, h - 370); ctx.restore(); bigButton('Enter', '새 여행 떠나기', cx, y + h - 100, 340);
     },
   },
