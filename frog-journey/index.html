@@ -10,11 +10,11 @@
 <title>개구리 대장정</title>
 <style>
   html, body { margin: 0; height: 100%; background: #35543a; overflow: hidden; overscroll-behavior: none; }
-  canvas { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+  canvas { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="개구리 대장정: 벌레를 먹고 커져서 연못, 강, 산의 왕을 삼키는 게임"></canvas>
+<canvas id="game" aria-label="개구리 대장정: 벌레를 먹고 커지며 세계 아홉 곳의 왕을 삼키는 여행 게임"></canvas>
 <script src="config.js"></script>
 <script src="art.js"></script>
 <script>
@@ -66,8 +66,8 @@ function card(x, y, w, h, fill = CREAM, r = 18, line = 4) { // a torn-edge paper
 // ---- Input ------------------------------------------------------------------------------------
 const down = new Set(), hit = new Set();
 const pressed = code => hit.has(code);
-const mouse = { x: 0, y: 0, on: false, held: false, seen: false }, stick = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 };
-let touch = matchMedia('(pointer: coarse)').matches, buttons = [], shots = [];
+const mouse = { x: 0, y: 0, held: false }, stick = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 };
+let touch = matchMedia('(pointer: coarse)').matches, buttons = [];
 addEventListener('keydown', e => {
   startAudio(); touch = false;
   if (!e.repeat) { down.add(e.code); hit.add(e.code); }
@@ -80,22 +80,19 @@ canvas.addEventListener('pointerdown', e => {
   const b = buttons.find(b => p.x >= b.x - 8 && p.x <= b.x + b.w + 8 && p.y >= b.y - 8 && p.y <= b.y + b.h + 8);
   if (b) { hit.add(b.key); return; }
   if (scene !== 'play') { if (scene === 'travel') hit.add('Enter'); return; }
-  if (touch) {
-    if (stick.id === null && p.x < W * 0.5) Object.assign(stick, { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0, moved: false, t: state.t });
-    else shots.push(p);
-  } else if (e.button === 0) { Object.assign(mouse, p, { on: true, held: true, seen: true }); shots.push(p); }
+  if (touch) { if (stick.id === null) Object.assign(stick, { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0 }); }
+  else if (e.button === 0) Object.assign(mouse, p, { held: true });
 });
 addEventListener('pointermove', e => {
   const p = at(e);
-  if (e.pointerType !== 'touch') { Object.assign(mouse, p, { on: true, seen: true }); return; }
+  if (e.pointerType !== 'touch') { Object.assign(mouse, p); return; }
   if (e.pointerId !== stick.id) return;
   let dx = p.x - stick.x0, dy = p.y - stick.y0; const d = Math.hypot(dx, dy), m = 78;
-  if (d > 12) stick.moved = true;
   if (d > m) { stick.x0 += dx * (1 - m / d); stick.y0 += dy * (1 - m / d); dx *= m / d; dy *= m / d; }
   stick.dx = dx / m; stick.dy = dy / m;
 });
 function lift(e) {
-  if (e.pointerId === stick.id) { if (!stick.moved && scene === 'play') shots.push(at(e)); Object.assign(stick, { id: null, dx: 0, dy: 0 }); }
+  if (e.pointerId === stick.id) Object.assign(stick, { id: null, dx: 0, dy: 0 });
   if (e.pointerType !== 'touch') mouse.held = false;
 }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
@@ -135,32 +132,67 @@ const sfx = {
   king() { [0, 4, 7, 12, 7, 12, 16].forEach((n, i) => tone(330 * 2 ** (n / 12), 0.3, 'triangle', 0.2, undefined, i * 0.11)); },
   lose() { [7, 4, 2, -3].forEach((n, i) => tone(262 * 2 ** (n / 12), 0.32, 'triangle', 0.18, undefined, i * 0.17)); },
 };
-const TUNES = [[0, 7, 4, 9, 7, 4, 2, 4, 0, 4, 7, 12, 9, 7, 4, 2], [0, 4, 7, 9, 12, 9, 7, 4, 2, 5, 9, 12, 14, 12, 9, 5], [0, 3, 7, 10, 7, 3, 5, 7, 12, 10, 7, 5, 3, 5, 0, -2]];
+const TUNES = [ // one a place: the root of the tune, the root of the bass, sixteen steps
+  [392, 98, [0, 7, 4, 9, 7, 4, 2, 4, 0, 4, 7, 12, 9, 7, 4, 2]], [349, 87.3, [0, 4, 7, 9, 12, 9, 7, 4, 2, 5, 9, 12, 14, 12, 9, 5]], [330, 82.4, [0, 3, 7, 10, 7, 3, 5, 7, 12, 10, 7, 5, 3, 5, 0, -2]],
+  [349, 87.3, [0, 4, 7, 12, 7, 4, 5, 9, 12, 9, 5, 2, 4, 7, 11, 7]], [294, 73.4, [0, 0, 7, 9, 12, 9, 7, 4, 0, 4, 4, 7, 9, 7, 4, 2]], [440, 110, [0, 4, 6, 11, 7, 6, 4, 2, 0, 2, 6, 9, 11, 9, 6, 4]],
+  [330, 82.4, [0, 1, 4, 5, 7, 5, 4, 1, 0, 4, 7, 8, 10, 8, 7, 4]], [294, 73.4, [0, 3, 5, 7, 10, 7, 5, 3, 12, 10, 7, 5, 7, 5, 3, -2]], [392, 98, [0, 7, 12, 7, 11, 7, 4, 7, 9, 4, 12, 9, 7, 2, 11, 7]],
+];
 function music(dt) { // a small music-box tune, one a place; faster while something hunts
   state.beat -= dt; if (state.beat > 0) return;
-  state.beat = state.hunted ? 0.2 : 0.29; const i = state.note++, m = TUNES[state.at], n = m[i % 16];
-  if (i % 8 !== 7) tone([392, 349, 330][state.at] * 2 ** (n / 12), 0.42, 'triangle', 0.045);
-  if (i % 4 === 0) tone([98, 87.3, 82.4][state.at] * 2 ** ((i % 16 < 8 ? 0 : 5) / 12), 0.55, 'sine', 0.11);
+  state.beat = state.hunted ? 0.2 : 0.29; const i = state.note++, [hi, lo, m] = TUNES[state.at], n = m[i % 16];
+  if (i % 8 !== 7) tone(hi * 2 ** (n / 12), 0.42, 'triangle', 0.045);
+  if (i % 4 === 0) tone(lo * 2 ** ((i % 16 < 8 ? 0 : 5) / 12), 0.55, 'sine', 0.11);
 }
 
 // ---- The places and who lives there --------------------------------------------------------------
-const NAMES = { gnat: '하루살이', beetle: '물방개', dragonfly: '잠자리', snake: '물뱀', snakehead: '가물치', strider: '소금쟁이', minnow: '피라미', butterfly: '나비', crayfish: '가재', heron: '왜가리', ladybug: '무당벌레', hopper: '메뚜기', stag: '사슴벌레', weasel: '족제비', tiger: '호랑이' };
-const HUNTERS = new Set(['snake', 'snakehead', 'crayfish', 'heron', 'weasel', 'tiger']);
-const FLIES = new Set(['gnat', 'dragonfly', 'butterfly', 'hopper']);
+const NAMES = {
+  gnat: '하루살이', beetle: '물방개', dragonfly: '잠자리', snake: '물뱀', snakehead: '가물치', strider: '소금쟁이', minnow: '피라미', butterfly: '나비', crayfish: '가재', heron: '왜가리', ladybug: '무당벌레', hopper: '메뚜기', stag: '사슴벌레', weasel: '족제비', tiger: '호랑이',
+  weevil: '도토리바구미', snail: '달팽이', mouse: '들쥐', hedgehog: '고슴도치', owl: '수리부엉이', termite: '흰개미', dung: '쇠똥구리', agama: '아가마도마뱀', hyena: '하이에나', lion: '사자', clownfish: '흰동가리', seahorse: '해마', jelly: '해파리', moray: '곰치', shark: '상어',
+  honeyant: '꿀단지개미', hummer: '벌새', hornlizard: '뿔도마뱀', scorpion: '전갈', eagle: '검독수리', leafcutter: '잎꾼개미', morpho: '모르포나비', piranha: '피라냐', toucan: '큰부리새', caiman: '카이만', krill: '크릴', icefish: '남극빙어', penguin: '펭귄', seal: '얼룩무늬물범', orca: '범고래',
+};
+// How each hunter strikes: dash along a line, stab a spot, leap onto a spot, ambush from a stone, or roar and then dash.
+const WAY = { snake: 'dash', snakehead: 'dash', crayfish: 'ambush', heron: 'stab', weasel: 'leap', tiger: 'roar', hedgehog: 'dash', owl: 'leap', hyena: 'dash', lion: 'roar', moray: 'ambush', shark: 'dash', scorpion: 'ambush', eagle: 'leap', toucan: 'leap', caiman: 'dash', seal: 'dash', orca: 'leap' };
+const HINT = { dash: '빨간 길이 보이면 옆으로 피해요', stab: '빨간 원에서 재빨리 벗어나요', leap: '빨간 원이 내려앉을 자리예요', ambush: '돌 옆에서는 멀찍이 돌아가요', roar: '돌진할 때 바위 뒤로 숨으면 기절해요' };
+const HUNTERS = new Set(Object.keys(WAY));
+const FLIES = new Set(['gnat', 'dragonfly', 'butterfly', 'hopper', 'hummer', 'morpho']);
+const SWIMS = new Set(['strider', 'minnow', 'piranha']), DRY = new Set(['leafcutter']); // only in the river, never in it
+const OVER = new Set(['heron', 'owl', 'eagle', 'toucan', 'orca']); // stones do not stop these
+const SLIM = { tree: 0.5, fir: 0.5, acacia: 0.4, kapok: 0.65, cactus: 0.45, baobab: 0.8 }; // how much of its width a trunk blocks
+const FLAT = new Set(['lily', 'leaf', 'starfish', 'moss', 'snow', 'pebble']);
+const COOL = ['#94a3a0', '#c3d0c6'];
 const PLACES = [
-  { name: '연못', w: 2500, h: 1800, bugs: { gnat: 13, beetle: 8, dragonfly: 6 }, hunter: 'snake', hunters: 3, king: 'snakehead', cm: [4, 45], base: '#a9d8b4', spots: ['#7fc4a4', '#c6e49a', '#8ccfc0', '#dff0b4'], land: '#a8c765', landSpots: ['#8bb352', '#c4d97c', '#dfe39a', '#9cc061'], edge: '#7d9a48' },
-  { name: '강', w: 3100, h: 1900, bugs: { strider: 9, minnow: 11, butterfly: 6 }, hunter: 'crayfish', hunters: 7, king: 'heron', cm: [45, 180], base: '#d8d9a0', spots: ['#c0cd85', '#ece2b4', '#b5cc8c', '#e6cf9c'], land: '#8fb573', landSpots: ['#74a062', '#a9c983', '#6b9c70', '#c0d18c'], edge: '#66865a' },
-  { name: '산', w: 2900, h: 2200, bugs: { ladybug: 11, hopper: 9, stag: 7 }, hunter: 'weasel', hunters: 3, king: 'tiger', cm: [180, 700], base: '#ecc583', spots: ['#e0a765', '#f4dca2', '#dd9a68', '#efd08a'], land: '#bd7c50', landSpots: ['#a5613f', '#d1915a', '#94593f', '#d8a566'], edge: '#87503a' },
+  { name: '연못', country: '한국', map: [128, 36.5], w: 2500, h: 1800, bugs: { gnat: 13, beetle: 8, dragonfly: 6 }, hunter: 'snake', hunters: 3, king: 'snakehead', cm: [4, 12], base: '#a9d8b4', spots: ['#7fc4a4', '#c6e49a', '#8ccfc0', '#dff0b4'], land: '#a8c765', landSpots: ['#8bb352', '#c4d97c', '#dfe39a', '#9cc061'], edge: '#7d9a48',
+    water: true, marks: 'ripple', rim: ['reed'], rock: COOL, grass: ['#7fa94c', '#5f8f41'], dust: '#e8fbf2', say: '하루살이에게 다가가요. 혀는 저절로 나가요!' },
+  { name: '강', country: '한국', map: [128, 36.5], w: 3100, h: 1900, bugs: { strider: 9, minnow: 11, butterfly: 6 }, hunter: 'crayfish', hunters: 7, king: 'heron', cm: [12, 25], base: '#d8d9a0', spots: ['#c0cd85', '#ece2b4', '#b5cc8c', '#e6cf9c'], land: '#8fb573', landSpots: ['#74a062', '#a9c983', '#6b9c70', '#c0d18c'], edge: '#66865a',
+    river: { base: '#7cc3c6', spots: ['#5aaeb8', '#a2dcd2', '#68b8c0', '#c2ebdc'], edge: '#4c97a3' }, scatter: [['grass', 0.7, 24, 38], ['flower', 1, 34, 40]], rim: ['grass'], bank: 'reed', rock: COOL, grass: ['#7fa94c', '#5f8f41'], dust: '#e8fbf2', say: '강이다! 물살과 돌 밑의 가재를 조심해요', trip: ['연못이 좁아졌다. 강으로 떠나자!', '봇짐을 챙겼어요. 더 큰 세상에서는 다시 꼬마예요'] },
+  { name: '산', country: '한국', map: [128, 36.5], w: 2900, h: 2200, bugs: { ladybug: 11, hopper: 9, stag: 7 }, hunter: 'weasel', hunters: 3, king: 'tiger', cm: [25, 50], base: '#ecc583', spots: ['#e0a765', '#f4dca2', '#dd9a68', '#efd08a'], land: '#bd7c50', landSpots: ['#a5613f', '#d1915a', '#94593f', '#d8a566'], edge: '#87503a',
+    stones: ['rock', 'rock', 'tree'], scatter: [['grass', 0.3, 30, 30], ['leaf', 1, 13, 22]], rim: ['tree'], rock: ['#a08f8c', '#cbb7a7'], grass: ['#c98b3c', '#a9672f'], dust: '#d8b98a', say: '산이다! 쫓기면 바위 뒤로 숨어요', trip: ['강도 좁아졌다. 산으로 떠나자!', '삿갓을 썼어요. 산에서는 또다시 꼬마예요'] },
+  { name: '유럽 숲', country: '독일', map: [9, 48], w: 2900, h: 2200, bugs: { weevil: 12, snail: 9, mouse: 7 }, hunter: 'hedgehog', hunters: 3, king: 'owl', cm: [50, 80], base: '#9dbd84', spots: ['#7fa86c', '#bcd193', '#8bb089', '#cfd79a'], land: '#5f8a62', landSpots: ['#4b7553', '#77a06c', '#426a52', '#8fae72'], edge: '#3f6148',
+    stones: ['fir', 'rock', 'fir'], scatter: [['fern', 0.45, 30, 44], ['mushroom', 0.75, 22, 36], ['moss', 1, 30, 60]], rim: ['fir'], rock: ['#8d958c', '#bcc6b4'], grass: ['#6fa04f', '#4b7a42'], dust: '#cfe0a8', air: 'firefly', say: '유럽 숲이다! 구르는 고슴도치는 나무에 부딪히면 어질어질해요', trip: ['한국의 왕을 다 삼켰다. 유럽으로!', '깃털 모자를 샀어요. 숲에는 밤눈 밝은 왕이 살아요'] },
+  { name: '사바나', country: '탄자니아', map: [35, -3], w: 3300, h: 2100, bugs: { termite: 13, dung: 9, agama: 7 }, hunter: 'hyena', hunters: 5, king: 'lion', cm: [80, 130], base: '#ecd48c', spots: ['#dcb968', '#f6e6ac', '#d9c070', '#f0c888'], land: '#c99a4c', landSpots: ['#b5843c', '#dcb464', '#a9773a', '#e2c47c'], edge: '#94692c',
+    stones: ['rock', 'baobab', 'acacia'], bushes: 13, scatter: [['grass', 0.75, 28, 40], ['pebble', 1, 14, 24]], rim: ['acacia'], rock: ['#b09a80', '#dac8a8'], grass: ['#c9a044', '#a9822f'], dust: '#f0dca8', say: '사바나다! 키 큰 풀숲에 숨으면 천적이 잘 못 봐요', trip: ['유럽 숲도 좁아졌다. 아프리카로!', '탐험 모자를 썼어요. 하이에나는 떼로 다녀요'] },
+  { name: '산호바다', country: '호주', map: [148, -18], w: 3100, h: 2100, bugs: { clownfish: 12, seahorse: 9, jelly: 7 }, hunter: 'moray', hunters: 7, king: 'shark', cm: [130, 200], base: '#6cc6d6', spots: ['#48aec8', '#94dfe0', '#58b9cc', '#b4ecdc'], land: '#f0dfae', landSpots: ['#e2c98c', '#f8edc8', '#d8c08c', '#f4e2b8'], edge: '#c9a868',
+    water: true, marks: 'ripple', grip: 'sea_grip', stones: ['rock', 'coral', 'rock'], ambush: true, scatter: [['coral', 0.35, 26, 42], ['fan', 0.6, 30, 44], ['starfish', 1, 13, 22]], rim: ['kelp', 'coral'], rock: ['#7f9aa8', '#b4d0cc'], grass: ['#4f8f5a', '#3f7a5c'], dust: '#e8fbff', air: 'bubble', say: '산호바다다! 물속에서는 천천히 멈춰요. 돌 틈의 곰치 조심!', trip: ['사바나도 좁아졌다. 바다로 풍덩!', '물안경을 썼어요. 돌 틈에서 곰치가 노려봐요'] },
+  { name: '사막', country: '멕시코', map: [248, 30], w: 3100, h: 2100, bugs: { honeyant: 12, hummer: 8, hornlizard: 7 }, hunter: 'scorpion', hunters: 7, king: 'eagle', cm: [200, 350], base: '#f2c98a', spots: ['#e6ae68', '#f9e0ae', '#e8b880', '#f6d498'], land: '#d58f58', landSpots: ['#c07844', '#e3a66c', '#b56c42', '#ecba80'], edge: '#9c5c34',
+    marks: 'dune', wind: true, stones: ['rock', 'cactus', 'rock'], ambush: true, scatter: [['agave', 0.4, 30, 44], ['barrel', 0.65, 20, 32], ['pebble', 1, 14, 24]], rim: ['cactus'], rock: ['#c0805c', '#e8b48c'], grass: ['#a9a04c', '#8a8238'], dust: '#fbe6bc', say: '사막이다! 모래바람이 불면 몸이 밀려요', trip: ['바다도 좁아졌다. 멕시코 사막으로!', '솜브레로를 썼어요. 모래바람에 날아가지 않게!'] },
+  { name: '아마존', country: '브라질', map: [299, -4], w: 3100, h: 1900, bugs: { leafcutter: 11, morpho: 8, piranha: 10 }, hunter: 'toucan', hunters: 4, king: 'caiman', cm: [350, 600], base: '#7fb86c', spots: ['#5f9f58', '#a0cf80', '#6aac74', '#b8d884'], land: '#3f7f50', landSpots: ['#2f6a44', '#559a5c', '#2b5f46', '#6aa860'], edge: '#28543a',
+    river: { base: '#c4a26c', spots: ['#ae8a54', '#d8bc88', '#b89860', '#e2cc9c'], edge: '#84643a' }, stones: ['kapok'], scatter: [['bigleaf', 0.5, 30, 46], ['heliconia', 0.8, 30, 40], ['fern', 1, 28, 40]], rim: ['kapok'], bank: 'bigleaf', rock: ['#8a8a70', '#b8bc94'], grass: ['#4f9a4a', '#357a3c'], dust: '#f0e4bc', air: 'rain', say: '아마존이다! 물속의 카이만, 하늘의 큰부리새를 조심해요', trip: ['사막도 좁아졌다. 아마존 밀림으로!', '꽃 달린 잎사귀 화관을 썼어요. 물속에 왕이 숨어 있어요'] },
+  { name: '남극', country: '남극 대륙', map: [297, -66], w: 3100, h: 2200, bugs: { krill: 13, icefish: 10, penguin: 8 }, hunter: 'seal', hunters: 4, king: 'orca', cm: [600, 1000], base: '#dceff6', spots: ['#c2e0ee', '#f4fbfd', '#cde6f0', '#e8f4f4'], land: '#7fb8d4', landSpots: ['#62a2c4', '#9ccce0', '#5898bc', '#b4dce8'], edge: '#5a93b4',
+    marks: 'crack', grip: 'ice_grip', stones: ['ice', 'ice', 'rock'], scatter: [['snow', 0.75, 26, 52], ['moss', 1, 16, 28]], rim: ['ice'], rock: ['#7f8ea0', '#e8f2f6'], grass: ['#8fb08a', '#6f946c'], dust: '#ffffff', air: 'snow', say: '남극이다! 얼음은 미끄러워요. 미리미리 방향을 틀어요', trip: ['밀림도 좁아졌다. 마지막은 남극!', '털모자를 썼어요. 얼음 밑에 마지막 왕이 있어요'] },
 ];
-const RIVER = { base: '#7cc3c6', spots: ['#5aaeb8', '#a2dcd2', '#68b8c0', '#c2ebdc'] };
+const LAST = PLACES.length - 1;
 const riverY = x => 950 + Math.sin(x / 430) * 150, RIVER_HALF = 350;
-const inWater = (x, y) => state.at === 0 || (state.at === 1 && Math.abs(y - riverY(x)) < RIVER_HALF);
+const inWater = (x, y) => P().water || (!!P().river && Math.abs(y - riverY(x)) < RIVER_HALF);
 const tiles = {}, PAPER = ctx.createPattern(ART.paper(), 'repeat');
 function tileOf(key, base, spots, n) { return tiles[key] ||= ctx.createPattern(ART.tile(base, spots, n), 'repeat'); }
 
 // ---- A run -------------------------------------------------------------------------------------
-let scene, state, best = null;
-try { best = JSON.parse(localStorage.getItem('frog-journey-best')); } catch {}
+let scene, state, best = null, saved = null;
+const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const store = (key, v) => { try { v ? localStorage.setItem(key, JSON.stringify(v)) : localStorage.removeItem(key); } catch {} };
+best = load('frog-journey-best'); if (best && best.won && best.last !== LAST) best = { place: 2, won: false, time: best.time }; // a finish from when the trip had three stops
+if (best && !PLACES[best.place]) best = null;
+saved = load('frog-journey-save'); if (saved && !(PLACES[saved.at] && saved.eaten)) saved = null;
 const P = () => PLACES[state.at];
 const kingR = () => tune[P().king + '_r'], fullR = () => kingR() / tune.eat_ratio * 1.01;
 const canEat = c => c.r < state.frog.r * tune.eat_ratio;
@@ -173,43 +205,48 @@ function sizeText(at = state.at, g = grown()) {
   const [a, b] = PLACES[at].cm, cm = a * (b / a) ** g;
   return cm < 100 ? `${cm < 10 ? cm.toFixed(1) : Math.round(cm)}cm` : `${(cm / 100).toFixed(1)}m`;
 }
-function reset() {
+function reset() { // a new journey, from the pond
   seed = Number(params.get('seed')) || CONFIG.seed;
-  state = { t: 0, score: 0, gained: '', eaten: {}, order: [], at: 0, beat: 0, note: 0, topCombo: 0, trip: 0, overT: 0, won: 0 };
-  arrive(clamp(Number(params.get('place')) || 0, 0, 2));
+  state = { t: 0, score: 0, eaten: {}, at: 0, beat: 0, note: 0, topCombo: 0, trip: 0, overT: 0, won: 0, tries: 0 };
+  arrive(clamp(Number(params.get('place')) || 0, 0, LAST));
+}
+function resume(from) { // the start of the place the frog had reached, with what it had eaten by then
+  const tries = (state.tries || 0) + 1, t = Math.max(from.t, from === state.start ? state.t : 0);
+  Object.assign(state, { t, score: from.score, eaten: { ...from.eaten }, topCombo: from.topCombo, record: false, overT: 0, tries });
+  arrive(from.at);
 }
 function arrive(i) {
-  Object.assign(state, { at: i, here: 0, list: [], bits: [], pops: [], rings: [], say: null, sayT: 0, known: new Set(), slow: 0, freeze: 0, shake: 0, won: 0, caught: null, hunted: false, combo: 0, comboT: 0, spawnT: 0, roared: 0 });
+  Object.assign(state, { at: i, here: 0, list: [], bits: [], pops: [], rings: [], say: null, sayT: 0, known: new Set(), slow: 0, freeze: 0, shake: 0, won: 0, caught: null, hunted: false, combo: 0, comboT: 0, spawnT: 0, roared: 0, bushes: [], hidden: false, wind: 0, windA: 0 });
   const p = P();
-  state.frog = { x: p.w * (i === 1 ? 0.105 : 0.5), y: i === 1 ? 1430 : p.h * 0.5, r: tune.frog_r, vx: 0, vy: 0, flip: false, hop: 0, belly: 0, open: 0, tongue: null, rest: 0, aim: 0, squash: 0 };
-  if (i !== 1) state.frog.y = p.h * 0.55;
+  state.start = { at: i, t: state.t, score: state.score, eaten: { ...state.eaten }, topCombo: state.topCombo };
+  state.frog = { x: p.w * (p.river ? 0.105 : 0.5), y: p.river ? 1430 : p.h * 0.55, r: tune.frog_r, vx: 0, vy: 0, flip: false, hop: 0, belly: 0, open: 0, tongue: null, rest: 0, aim: 0, squash: 0 };
   state.frog.px = state.frog.x; state.frog.py = state.frog.y;
   layout(i);
   state.cam = { x: state.frog.x, y: state.frog.y, z: zoomNow(), px: state.frog.x, py: state.frog.y, pz: zoomNow() };
-  const k = make(p.king, i === 1 ? p.w * 0.72 : p.w * 0.88, i === 1 ? 520 : p.h * 0.16); k.king = true; k.hits = tune.boss_hits;
-  if (i === 1) for (const o of state.rocks.filter(o => o.home).slice(0, p.hunters)) { const c = make('crayfish', o.x + o.r * 0.75, o.y + o.r * 0.5); c.home = { x: c.x, y: c.y }; c.mode = 'hide'; }
+  const k = make(p.king, p.w * (p.river ? 0.72 : 0.88), p.river ? 520 : p.h * 0.16); k.king = true; k.hits = tune.boss_hits;
+  if (i === 1 || p.ambush) for (const o of state.rocks.filter(o => !SLIM[o.type]).slice(0, p.hunters)) { const c = make(p.hunter, o.x + o.r * 0.75, o.y + o.r * 0.5); c.home = { x: c.x, y: c.y }; c.mode = 'hide'; }
   for (const [kind, n] of Object.entries(p.bugs)) for (let j = 0; j < Math.round(n * tune.crowd); j++) spawnBug(kind, true);
   const first = Object.keys(p.bugs)[0];
   for (const [dx, dy] of [[90, -25], [-105, 30]]) make(first, state.frog.x + dx, state.frog.y + dy); // the first bite is right there
-  tell(['하루살이부터! 혀로 낚아채요', '강이다! 물살과 돌 밑의 가재를 조심해요', '산이다! 쫓기면 바위 뒤로 숨어요'][i], 5);
+  tell(p.say, 5);
 }
 function layout(i) { // rocks stop feet; the rest is scenery. The same place every run.
-  const p = PLACES[i], keep = seed, n = ART.noise; state.rocks = []; state.decor = [];
+  const p = PLACES[i], n = ART.noise; state.rocks = []; state.decor = [];
   const free = (x, y, d) => state.rocks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + d) && Math.hypot(x - state.frog.x, y - state.frog.y) > d + 90;
-  if (i === 1) for (let j = 0; j < 9; j++) { const x = 480 + j * 285, y = riverY(x) + (j % 2 ? 1 : -1) * (150 + n(j + 3) * 130); state.rocks.push({ x, y, r: 52 + n(j) * 22, v: n(j + 9), home: true, type: 'rock' }); }
-  if (i === 2) for (let j = 0; j < 60 && state.rocks.length < 17; j++) { const x = 220 + n(j + 40) * (p.w - 440), y = 240 + n(j + 90) * (p.h - 440); if (free(x, y, 215)) state.rocks.push({ x, y, r: 58 + n(j) * 34, v: n(j + 5), type: state.rocks.length % 3 === 2 ? 'tree' : 'rock' }); }
+  if (p.river) for (let j = 0; j < 9; j++) { const x = 480 + j * 285, y = riverY(x) + (j % 2 ? 1 : -1) * (150 + n(j + 3) * 130); state.rocks.push({ x, y, r: 52 + n(j) * 22, v: n(j + 9), type: 'rock' }); }
+  if (p.stones) for (let j = 0, k = 0; j < 60 && k < 17; j++) { const x = 220 + n(j + 40) * (p.w - 440), y = 240 + n(j + 90) * (p.h - 440); if (free(x, y, 215) && !(p.river && Math.abs(y - riverY(x)) < RIVER_HALF + 70)) { state.rocks.push({ x, y, r: 58 + n(j) * 34, v: n(j + 5), type: p.stones[k % p.stones.length] }); k++; } }
   const add = (type, x, y, r, v) => state.decor.push({ type, x, y, r, v });
+  for (let j = 0; j < (p.bushes || 0) * 3 && state.bushes.length < p.bushes; j++) { const x = 200 + n(j + 300) * (p.w - 400), y = 200 + n(j + 340) * (p.h - 400); if (state.rocks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + 90) && state.bushes.every(o => Math.hypot(o.x - x, o.y - y) > 260)) state.bushes.push({ x, y, r: 105 + n(j + 380) * 35, v: n(j + 360) }); }
   for (let j = 0; j < 150; j++) {
-    const x = n(j + 500) * p.w, y = n(j + 700) * p.h, v = n(j + 900);
+    const x = n(j + 500) * p.w, y = n(j + 700) * p.h, v = n(j + 900), v2 = n(j + 60);
     if (i === 0 && j < 46) add('lily', x, y, 26 + v * 34, v);
-    if (i === 1 && Math.abs(y - riverY(x)) > RIVER_HALF + 40) add(v > 0.7 ? 'flower' : 'grass', x, y, 24 + v * 14, v);
-    if (i === 2 && free(x, y, 10)) add(v > 0.3 ? 'leaf' : 'grass', x, y, v > 0.3 ? 13 + v * 9 : 30, n(j + 60));
+    if (!p.scatter || (p.river ? Math.abs(y - riverY(x)) < RIVER_HALF + 40 : !free(x, y, 10))) continue;
+    const [type, , r0, r1] = p.scatter.find(q => v <= q[1]); add(type, x, y, mix(r0, r1, v2), v2);
   }
-  const rim = i === 2 ? 'tree' : 'reed', gap = i === 2 ? 135 : 74;
-  for (let a = 0; a < p.w; a += gap) { const v = n(a); add(i === 1 ? 'grass' : rim, a + v * 40, -14 - v * 30, i === 2 ? 60 + v * 22 : 44 + v * 18, v); add(i === 1 ? 'grass' : rim, a + v * 50, p.h + 56 + v * 40, i === 2 ? 60 + v * 22 : 44 + v * 18, v); }
-  for (let a = 60; a < p.h; a += gap) { const v = n(a + 7); add(i === 1 ? 'grass' : rim, -36 - v * 36, a, i === 2 ? 60 : 46, v); add(i === 1 ? 'grass' : rim, p.w + 36 + v * 36, a, i === 2 ? 60 : 46, v); }
-  if (i === 1) for (let x = 40; x < p.w; x += 92) for (const s of [-1, 1]) if (n(x + s) > 0.35) add('reed', x + n(x) * 40, riverY(x) + s * (RIVER_HALF + 14), 40 + n(x + 2) * 16, n(x + 4));
-  seed = keep;
+  const wide = SLIM[p.rim[0]] || p.rim[0] === 'ice', gap = wide ? 135 : 74, size = v => wide ? 60 + v * 22 : 44 + v * 18, rim = v => p.rim[Math.floor(v * 7) % p.rim.length];
+  for (let a = 0; a < p.w; a += gap) { const v = n(a); add(rim(v), a + v * 40, -14 - v * 30, size(v), v); add(rim(v), a + v * 50, p.h + 56 + v * 40, size(v), v); }
+  for (let a = 60; a < p.h; a += gap) { const v = n(a + 7); add(rim(v), -36 - v * 36, a, wide ? 60 : 46, v); add(rim(v), p.w + 36 + v * 36, a, wide ? 60 : 46, v); }
+  if (p.river) for (let x = 40; x < p.w; x += 92) for (const s of [-1, 1]) if (n(x + s) > 0.35) add(p.bank, x + n(x) * 40, riverY(x) + s * (RIVER_HALF + 14), 40 + n(x + 2) * 16, n(x + 4));
 }
 function make(kind, x, y) {
   const c = { kind, x, y, px: x, py: y, r: tune[kind + '_r'], a: between(0, TAU), vx: 0, vy: 0, flip: rng() < 0.5, t: between(0, 9), turn: between(0.3, 1.5), mode: 'roam', mt: between(1, 2.5), hunter: HUNTERS.has(kind), fly: FLIES.has(kind), born: 0, air: 0, open: 0, strikes: 0 };
@@ -221,7 +258,7 @@ function spawnBug(kind, anywhere) {
     const a = between(0, TAU), d = anywhere ? between(130, far) : between(far * 0.8, far * 1.15), x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d;
     if (x < 30 || y < 30 || x > p.w - 30 || y > p.h - 30) continue;
     if (!anywhere && onScreen(x, y, 20)) continue;
-    if ((kind === 'strider' || kind === 'minnow') && !inWater(x, y)) continue;
+    if ((SWIMS.has(kind) && !inWater(x, y)) || (DRY.has(kind) && inWater(x, y))) continue;
     return make(kind, x, y);
   }
 }
@@ -239,13 +276,16 @@ function moveFrog(dt) {
   const f = state.frog; f.px = f.x; f.py = f.y;
   let ix = (down.has('ArrowRight') || down.has('KeyD') ? 1 : 0) - (down.has('ArrowLeft') || down.has('KeyA') ? 1 : 0) + stick.dx;
   let iy = (down.has('ArrowDown') || down.has('KeyS') ? 1 : 0) - (down.has('ArrowUp') || down.has('KeyW') ? 1 : 0) + stick.dy;
+  if (mouse.held && !ix && !iy) { const w = toWorld(mouse), dx = w.x - f.x, dy = w.y - f.y, d = Math.hypot(dx, dy); if (d > f.r * 0.5) { ix = dx / d * Math.min(1, d / (f.r * 2)); iy = dy / d * Math.min(1, d / (f.r * 2)); } }
   const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
-  const sp = frogSpeed() * (state.roared > 0 ? tune.roar_slow : 1), k = 1 - Math.exp(-dt * 13);
+  const sp = frogSpeed() * (state.roared > 0 ? tune.roar_slow : 1), k = 1 - Math.exp(-dt * tune[P().grip || 'frog_grip']);
   f.vx += (ix * sp - f.vx) * k; f.vy += (iy * sp - f.vy) * k;
   let dx = f.vx, dy = f.vy;
-  if (state.at === 1 && inWater(f.x, f.y)) { dx += tune.current; dy += Math.cos(f.x / 430) * 0.35 * tune.current; }
+  dx += state.wind;
+  if (P().river && inWater(f.x, f.y)) { dx += tune.current; dy += Math.cos(f.x / 430) * 0.35 * tune.current; }
   f.x += dx * dt; f.y += dy * dt; const p = P();
   f.x = clamp(f.x, f.r * 0.8, p.w - f.r * 0.8); f.y = clamp(f.y, f.r * 0.8, p.h - f.r * 0.8); block(f, f.r * 0.6);
+  const hid = state.bushes.some(b => Math.hypot(b.x - f.x, (b.y - f.y) * 1.6) < b.r); if (hid && !state.hidden) pop(f.x, f.y - f.r * 1.7, '쉿…', '#fff2c4', 28); state.hidden = hid;
   f.moving = m > 0.15;
   if (f.moving || f.hop > 0.05) f.hop = (f.hop + dt * 2.6) % 1; else f.hop = 0;
   if (f.moving && !f.tongue && Math.abs(ix) > 0.15) f.flip = ix < 0;
@@ -254,21 +294,27 @@ function moveFrog(dt) {
 }
 function block(e, r) { // rocks push out whatever walks; says whether it touched one
   let touched = false;
-  for (const o of state.rocks) { const dx = e.x - o.x, dy = (e.y - o.y) * 1.35, d = Math.hypot(dx, dy) || 1, m = o.r * (o.type === 'tree' ? 0.5 : 0.92) + r; if (d < m) { e.x = o.x + dx / d * m; e.y = o.y + dy / d * m / 1.35; touched = true; } }
+  for (const o of state.rocks) { const dx = e.x - o.x, dy = (e.y - o.y) * 1.35, d = Math.hypot(dx, dy) || 1, m = o.r * (SLIM[o.type] || 0.92) + r; if (d < m) { e.x = o.x + dx / d * m; e.y = o.y + dy / d * m / 1.35; touched = true; } }
   return touched;
 }
 const mouth = f => ({ x: f.x + (f.flip ? -0.12 : 0.12) * f.r, y: f.y + 0.02 * f.r - lift01(f) * f.r });
 const lift01 = f => Math.sin(f.hop * Math.PI) * 0.34;
 function toWorld(p) { const c = state.cam; return { x: c.x + (p.x - W / 2) / c.z, y: c.y + (p.y - H / 2) / c.z }; }
-function shoot(tx, ty) {
-  const f = state.frog; if (f.tongue || f.rest > 0) return;
-  if (Math.abs(tx - f.x) > 2) f.flip = tx < f.x; const m = mouth(f), a = Math.atan2(ty - m.y, tx - m.x);
-  f.tongue = { a, len: 0, back: false, got: [], tried: new Set() }; sfx.tongue(); state.shot = true;
+function shoot(c) { // the tongue goes by itself: it leads the meal by the time it needs to get there
+  const f = state.frog; if (Math.abs(c.x - f.x) > 2) f.flip = c.x < f.x;
+  const m = mouth(f), y = c.y - (c.fly ? c.r * 0.8 : 0), lead = Math.hypot(c.x - m.x, y - m.y) / (f.r * tune.tongue_speed), a = Math.atan2(y + c.vy * lead - m.y, c.x + c.vx * lead - m.x);
+  f.tongue = { a, len: 0, back: false, got: [], tried: new Set() }; sfx.tongue();
 }
-function nearest() { // the keyboard's aim: the closest meal in reach, else straight ahead
-  const f = state.frog; let b = null, bd = reach() * 1.15;
-  for (const c of state.list) if (canEat(c) && !c.held) { const d = dist(c, f) * (c.hunter ? 0.8 : 1); if (d < bd) { bd = d; b = c; } }
-  return b || { x: f.x + (f.flip ? -100 : 100) + f.vx, y: f.y + f.vy };
+const autoReach = () => reach() * tune.auto_range;
+function meal() { // the closest one it can eat, hunters first, with nothing too big in the way
+  const f = state.frog, m = mouth(f), R = autoReach(), big = state.list.filter(c => c.hunter && !canEat(c) && dist(c, f) < R + c.r); let b = null, bd = Infinity;
+  for (const c of state.list) {
+    if (c.held || c.born < 0.25 || !canEat(c)) continue;
+    const dx = c.x - m.x, dy = c.y - (c.fly ? c.r * 0.8 : 0) - m.y, d = Math.hypot(dx, dy), score = d * (c.hunter ? 0.6 : 1); if (d - c.r * 0.5 > R || score >= bd) continue;
+    if (big.some(o => { const ox = o.x - m.x, oy = o.y - m.y, along = (ox * dx + oy * dy) / (d || 1); return along > 0 && along < d && Math.abs(ox * dy - oy * dx) / (d || 1) < o.r * 0.85 + f.r * tune.tongue_wide; })) continue;
+    b = c; bd = score;
+  }
+  return b;
 }
 function moveTongue(dt) {
   const f = state.frog, g = f.tongue; f.open = clamp(f.open + (g ? dt * 14 : -dt * 7), 0, 1); if (!g) return;
@@ -285,14 +331,14 @@ function moveTongue(dt) {
       continue;
     }
     if (c.king && --c.hits > 0) {
-      g.back = true; g.tried.add(c); c.mode = 'stun'; c.mt = 0.55; c.jolt = 0.4; state.freeze = 0.07; state.shake = 10; sfx.thud(); burst(c.x, c.y, 12, ['#ffe28a', '#fff6dc', '#f2913d'], 7 / state.cam.z, 330 / state.cam.z);
+      g.back = true; g.king = true; g.tried.add(c); c.mode = 'stun'; c.mt = 0.55; c.jolt = 0.4; state.freeze = 0.07; state.shake = 10; sfx.thud(); burst(c.x, c.y, 12, ['#ffe28a', '#fff6dc', '#f2913d'], 7 / state.cam.z, 330 / state.cam.z);
       const a = Math.atan2(f.y - c.y, f.x - c.x); c.x += Math.cos(a) * c.r * 0.5; c.y += Math.sin(a) * c.r * 0.5; pop(c.x, c.y - c.r * 1.3, `끙차! ${c.hits}번 더`, '#ffe28a', 34); continue;
     }
     c.held = true; g.got.push(c); if (c.hunter) { g.back = true; state.slow = c.king ? 0.9 : 0.28; state.freeze = 0.06; }
   }
   const tx = m.x + ca * g.len, ty = m.y + sa * g.len;
   for (const c of g.got) { c.x = tx; c.y = ty; c.shrink = clamp(g.len / (f.r * 2.4), 0.25, 1); }
-  if (g.back && g.len <= f.r * 0.25) { for (const c of g.got) eat(c); f.tongue = null; f.rest = tune.tongue_rest; }
+  if (g.back && g.len <= f.r * 0.25) { for (const c of g.got) eat(c); f.tongue = null; f.rest = g.king ? tune.king_rest : tune.tongue_rest; }
 }
 function eat(c) {
   const f = state.frog, before = new Set(state.list.filter(canEat).map(e => e.kind)), z = state.cam.z;
@@ -305,7 +351,7 @@ function eat(c) {
   burst(f.x, f.y - f.r * 0.3, c.hunter ? 18 : 5, ['#fff6dc', '#ffe28a', '#b7dd6c'], 5 / z, 170 / z);
   events.push({ type: 'eat', kind: c.kind, t: state.t });
   if (c.hunter) { state.shake = c.king ? 18 : 7; f.belly = 1.1; }
-  if (c.king) { state.won = 2.4; state.list.forEach(e => { if (e.hunter) { e.mode = 'flee'; } }); sfx.king(); burst(f.x, f.y, 46, ['#ffd45c', '#f0807a', '#8fd0e8', '#b7dd6c', '#fff6dc'], 9 / z, 560 / z); tell(`${P().name}의 왕, ${NAMES[c.kind]}를 삼켰다!`, 4); return; }
+  if (c.king) { state.won = 2.4; state.list.forEach(e => { if (e.hunter) { e.mode = 'flee'; } }); sfx.king(); burst(f.x, f.y, 46, ['#ffd45c', '#f0807a', '#8fd0e8', '#b7dd6c', '#fff6dc'], 9 / z, 560 / z); tell(`${P().name}의 왕, ${NAMES[c.kind]}${(NAMES[c.kind].charCodeAt(NAMES[c.kind].length - 1) - 44032) % 28 ? '을' : '를'} 삼켰다!`, 4); return; }
   for (const k of [...Object.keys(P().bugs), P().hunter, P().king]) if (!before.has(k) && !state.known.has(k) && tune[k + '_r'] < f.r * tune.eat_ratio) {
     state.known.add(k); if (tune[k + '_r'] < tune.frog_r * tune.eat_ratio) continue;
     if (HUNTERS.has(k)) { state.slow = 0.7; state.shake = 6; sfx.big(); }
@@ -326,21 +372,22 @@ function moveCreature(c, dt) {
     c.scared = eatable && d < f.r * 3.6;
     if (c.scared && c.kind !== 'gnat' && c.kind !== 'ladybug' && c.turn > 0.25) { c.a = away; }
     if (c.kind === 'hopper') { c.leap = Math.max(0, (c.leap || 0) - dt); c.run = c.leap > 0; c.air = Math.sin(clamp(c.leap / 0.38, 0, 1) * Math.PI); go(c, c.a, c.run ? sp : 0, dt, 14); }
-    else if (c.kind === 'dragonfly') go(c, c.a, c.turn % 0.9 > 0.5 ? sp : sp * 0.12, dt, 7);
+    else if (c.kind === 'dragonfly' || c.kind === 'hummer') go(c, c.a, c.turn % 0.9 > 0.5 ? sp : sp * 0.12, dt, 7);
     else if (c.kind === 'strider') go(c, c.a, c.turn % 0.7 > 0.5 ? sp : 0, dt, c.turn % 0.7 > 0.5 ? 14 : 2.5);
     else go(c, c.a + Math.sin(c.t * 3) * 0.5, sp * (c.scared ? 1.35 : 1), dt, 4);
   }
-  let vx = c.vx, vy = c.vy; if (state.at === 1 && !c.fly && !c.hunter && inWater(c.x, c.y)) { vx += tune.current * 0.6; }
+  let vx = c.vx, vy = c.vy; if (!c.hunter) { if (P().river && !c.fly && inWater(c.x, c.y)) vx += tune.current * 0.6; vx += state.wind * 0.5; }
   if (c.mode !== 'leap') { c.x += vx * dt; c.y += vy * dt; }
   const p = P();
   if (c.x < c.r || c.x > p.w - c.r || c.y < c.r || c.y > p.h - c.r) { c.x = clamp(c.x, c.r, p.w - c.r); c.y = clamp(c.y, c.r, p.h - c.r); if (c.mode === 'dash') c.mt = Math.min(c.mt, 0.05); else c.a = Math.atan2(p.h / 2 - c.y, p.w / 2 - c.x) + between(-0.6, 0.6); }
-  if ((c.kind === 'strider' || c.kind === 'minnow') && !inWater(c.x, c.y)) { c.a = Math.atan2(riverY(c.x) - c.y, 60); c.y += Math.sign(riverY(c.x) - c.y) * 90 * dt; }
-  if (!c.fly && c.mode !== 'leap' && c.mode !== 'hide' && c.kind !== 'heron' && c.kind !== 'crayfish' && block(c, c.r * 0.5) && c.mode === 'dash') { c.mode = 'stun'; c.mt = tune.stun_time; c.vx = c.vy = 0; state.shake = Math.max(state.shake, 6); sfx.thud(); pop(c.x, c.y - c.r * 1.4, '쿵!', '#ffe28a', 32); }
+  if (DRY.has(c.kind) && inWater(c.x, c.y)) { const s = Math.sign(c.y - riverY(c.x)) || 1; c.a = s * Math.PI / 2; c.y += s * 90 * dt; }
+  if (SWIMS.has(c.kind) && !inWater(c.x, c.y)) { c.a = Math.atan2(riverY(c.x) - c.y, 60); c.y += Math.sign(riverY(c.x) - c.y) * 90 * dt; }
+  if (!c.fly && c.mode !== 'leap' && c.mode !== 'hide' && !OVER.has(c.kind) && WAY[c.kind] !== 'ambush' && block(c, c.r * 0.5) && c.mode === 'dash') { c.mode = 'stun'; c.mt = tune.stun_time; c.vx = c.vy = 0; state.shake = Math.max(state.shake, 6); sfx.thud(); pop(c.x, c.y - c.r * 1.4, '쿵!', '#ffe28a', 32); }
   if (Math.abs(c.vx) > 12 && c.mode !== 'warn') c.flip = c.vx < 0;
 }
 function set(c, mode, t) { c.mode = mode; c.mt = t; }
 function hunt(c, dt, f, d, away, eatable) {
-  const k = c.kind, pace = 1 + state.at * tune.threat_ramp, sp = tune[k + '_speed'] * pace, sees = tune[k + '_sight'], warn = tune[k + '_warn'] / pace, toward = away + Math.PI;
+  const k = c.kind, way = WAY[k], spot = way === 'stab' || way === 'leap', pace = 1 + state.at * tune.threat_ramp, sp = tune[k + '_speed'] * pace, sees = tune[k + '_sight'] * (state.hidden ? tune.bush_sight : 1), warn = tune[k + '_warn'] / pace, toward = away + Math.PI;
   c.mt -= dt; c.open = Math.max(0, c.open - dt * 3); c.angry = !eatable;
   if (c.mode === 'stun') { go(c, 0, 0, dt, 12); if (c.mt <= 0) set(c, 'roam', 0.6); return; }
   if (eatable || state.won) { // the tables have turned
@@ -356,25 +403,25 @@ function hunt(c, dt, f, d, away, eatable) {
   if (c.mode === 'hide') { go(c, 0, 0, dt, 12); if (near && c.mt <= 0) alarm(c, warn, toward); return; }
   if (c.mode === 'roam') {
     c.turn -= dt; if (c.turn <= 0) { c.a = between(0, TAU); c.turn = between(1.2, 3); }
-    if (k === 'weasel' && near) { go(c, toward + Math.PI / 2 * (c.r % 2 ? 1 : -1) - (d > 280 ? 0.9 : -0.2), sp, dt); c.run = true; }
+    if (way === 'leap' && !c.king && near) { go(c, toward + Math.PI / 2 * (c.flank ||= rng() < 0.5 ? 1 : -1) - (d > 280 ? 0.9 : -0.2), sp, dt); c.run = true; }
     else go(c, near ? toward : c.a, sp * (near ? 1.25 : 0.8), dt, 4);
-    if (near && c.mt <= 0) { if (k === 'tiger' && c.strikes % 3 === 0 && d < 520) { c.strikes++; set(c, 'roar', 0.75); sfx.roar(); state.shake = 9; } else alarm(c, warn, toward); }
+    if (near && c.mt <= 0) { if (way === 'roar' && c.strikes % 3 === 0 && d < 520) { c.strikes++; set(c, 'roar', 0.75); sfx.roar(); state.shake = 9; } else alarm(c, warn, toward); }
     return;
   }
   if (c.mode === 'roar') { go(c, 0, 0, dt, 12); c.open = 1; c.flip = f.x < c.x; if (c.mt <= 0) { if (d < sees) { state.roared = tune.roar_time; pop(f.x, f.y - f.r * 1.8, '덜덜…', '#c9e6f5', 28); } alarm(c, warn, toward); } return; }
   if (c.mode === 'warn') {
     go(c, 0, 0, dt, 12); c.open = 1; c.flip = f.x < c.x;
-    if (c.mt > warn * 0.3) { c.aim = toward; const lead = k === 'heron' ? 0.35 : 0.5; c.mark = { x: f.x + f.vx * lead * (k === 'heron' || k === 'weasel' ? 1 : 0), y: f.y + f.vy * lead * (k === 'heron' || k === 'weasel' ? 1 : 0) }; const m = dist(c, c.mark), far = sees * 1.1; if (m > far) { c.mark.x = c.x + (c.mark.x - c.x) * far / m; c.mark.y = c.y + (c.mark.y - c.y) * far / m; } }
+    if (c.mt > warn * 0.3) { c.aim = toward; const lead = way === 'stab' ? 0.35 : spot ? 0.5 : 0; c.mark = { x: f.x + f.vx * lead, y: f.y + f.vy * lead }; const m = dist(c, c.mark), far = sees * 1.1; if (m > far) { c.mark.x = c.x + (c.mark.x - c.x) * far / m; c.mark.y = c.y + (c.mark.y - c.y) * far / m; } }
     if (c.mt <= 0) {
       sfx.strike(); c.strikes++;
-      if (k === 'heron') { set(c, 'stab', 0.3); c.stab = [(c.mark.x - c.x) / c.r * (c.flip ? -1 : 1), (c.mark.y - c.y) / c.r]; state.shake = 6; if (Math.hypot(f.x - c.mark.x, f.y - c.mark.y) < 58 + f.r * 0.45) catchFrog(c); burst(c.mark.x, c.mark.y, 9, ['#fff6dc', '#8fd0e8'], 6, 260); }
-      else if (k === 'weasel') { set(c, 'leap', 0.45); c.from = { x: c.x, y: c.y }; }
-      else { set(c, 'dash', k === 'crayfish' ? 0.42 : 0.72); }
+      if (way === 'stab') { set(c, 'stab', 0.3); c.stab = [(c.mark.x - c.x) / c.r * (c.flip ? -1 : 1), (c.mark.y - c.y) / c.r]; state.shake = 6; if (Math.hypot(f.x - c.mark.x, f.y - c.mark.y) < 58 + f.r * 0.45) catchFrog(c); burst(c.mark.x, c.mark.y, 9, ['#fff6dc', '#8fd0e8'], 6, 260); }
+      else if (way === 'leap') { set(c, 'leap', 0.45); c.from = { x: c.x, y: c.y }; }
+      else { set(c, 'dash', way === 'ambush' ? 0.42 : 0.72); }
     }
     return;
   }
-  if (c.mode === 'dash') { const v = tune[k + '_strike'] * pace; c.vx = Math.cos(c.aim) * v; c.vy = Math.sin(c.aim) * v; c.run = true; c.open = 1; if (vr() < dt * 40) state.bits.push({ x: c.x, y: c.y + c.r * 0.5, vx: -c.vx * 0.1, vy: -30, r: 6, c: state.at === 2 ? '#d8b98a' : '#e8fbf2', t: 0, life: 0.45, a: 0 }); if (c.mt <= 0) { if (c.king && c.strikes % 3 !== 0 && near) alarm(c, warn * 0.65, toward); else set(c, 'rest', c.king ? 1.1 : 1.3); } }
-  else if (c.mode === 'leap') { const q = clamp(1 - c.mt / 0.45, 0, 1); c.x = mix(c.from.x, c.mark.x, q); c.y = mix(c.from.y, c.mark.y, q); c.air = Math.sin(q * Math.PI); c.vx = (c.mark.x - c.from.x); c.vy = 0; c.run = true; if (c.mt <= 0) { c.air = 0; c.vx = 0; set(c, 'rest', 1.2); state.shake = 4; burst(c.x, c.y + c.r * 0.6, 7, ['#d8b98a', '#f4dca2'], 6, 200); } }
+  if (c.mode === 'dash') { const v = tune[k + '_strike'] * pace; c.vx = Math.cos(c.aim) * v; c.vy = Math.sin(c.aim) * v; c.run = true; c.open = 1; if (vr() < dt * 40) state.bits.push({ x: c.x, y: c.y + c.r * 0.5, vx: -c.vx * 0.1, vy: -30, r: 6, c: P().dust, t: 0, life: 0.45, a: 0 }); if (c.mt <= 0) { if (c.king && c.strikes % 3 !== 0 && near) alarm(c, warn * 0.65, toward); else set(c, 'rest', c.king ? 1.1 : 1.3); } }
+  else if (c.mode === 'leap') { const q = clamp(1 - c.mt / 0.45, 0, 1); c.x = mix(c.from.x, c.mark.x, q); c.y = mix(c.from.y, c.mark.y, q); c.air = Math.sin(q * Math.PI); c.vx = (c.mark.x - c.from.x); c.vy = 0; c.run = true; if (c.mt <= 0) { c.air = 0; c.vx = 0; state.shake = c.king ? 9 : 4; burst(c.x, c.y + c.r * 0.6, c.king ? 14 : 7, [P().dust, '#fff6dc'], 6, 200); if (c.king && c.strikes % 3 !== 0 && near) alarm(c, warn * 0.75, toward); else set(c, 'rest', c.king ? 1.3 : 1.2); } }
   else if (c.mode === 'stab') { go(c, 0, 0, dt, 12); if (c.mt <= 0) { c.stab = null; if (c.strikes % 3 !== 0 && near) alarm(c, warn * 0.8, toward); else set(c, 'rest', 1.1); } }
   else if (c.mode === 'rest') { // the opening: it cannot catch anyone now
     if (c.home) { const h = dist(c, c.home); go(c, Math.atan2(c.home.y - c.y, c.home.x - c.x), h > 8 ? sp * 1.4 : 0, dt); if (h <= 8 && c.mt <= 0) set(c, 'hide', 0.5); }
@@ -382,11 +429,12 @@ function hunt(c, dt, f, d, away, eatable) {
   }
 }
 function alarm(c, t, a) { set(c, 'warn', t); c.aim = a; sfx.warn(); }
-const deadly = c => c.hunter && !canEat(c) && !c.held && !['rest', 'stun', 'hide', 'warn', 'roar', 'flee'].includes(c.mode) && c.kind !== 'heron' && !(c.mode === 'leap' && c.air > 0.6) && c.born > 1;
+const deadly = c => c.hunter && !canEat(c) && !c.held && !['rest', 'stun', 'hide', 'warn', 'roar', 'flee'].includes(c.mode) && WAY[c.kind] !== 'stab' && !(c.mode === 'leap' && c.air > 0.6) && c.born > 1;
 function catchFrog(c) { if (state.caught || state.won || state.here < tune.safe_time) return; state.caught = c; state.caughtT = 0; state.slow = 1; state.shake = 16; c.open = 1; sfx.lose(); events.push({ type: 'caught', by: c.kind, t: state.t }); }
 
 function world(dt) {
   state.here += dt; state.roared = Math.max(0, state.roared - dt); state.comboT -= dt; if (state.comboT <= 0) state.combo = 0; state.hunted = false;
+  if (P().wind) { const q = state.here % tune.wind_every, from = tune.wind_every - tune.wind_time, side = Math.floor(state.here / tune.wind_every) % 2 ? -1 : 1, was = state.wind; state.wind = q > from ? side * tune.wind_push * Math.sin((q - from) / tune.wind_time * Math.PI) : 0; if (state.wind && !was) { tell('모래바람이다!', 1.8); sfx.strike(); } }
   if (!state.caught) { moveFrog(dt); moveTongue(dt); }
   for (const c of [...state.list]) moveCreature(c, dt);
   if (!state.caught && !state.won) for (const c of state.list) if (deadly(c) && dist(c, state.frog) < state.frog.r * 0.55 + c.r * 0.6) { catchFrog(c); break; }
@@ -395,9 +443,9 @@ function world(dt) {
     state.spawnT = 0.3; const p = P(), many = tune.crowd * (1 + grown() * 0.35), far = Math.hypot(W, H) / state.cam.z / 2 + 420;
     state.list = state.list.filter(c => c.hunter || c.held || dist(c, state.frog) < far);
     for (const [k, n] of Object.entries(p.bugs)) if (state.list.filter(c => c.kind === k).length < n * many) spawnBug(k, false);
-    const wait = state.at === 0 ? tune.first_threat : 8, due = Math.min(p.hunters, state.at === 1 ? p.hunters : state.here < wait ? 0 : 1 + Math.floor((state.here - wait) / tune.threat_every));
-    if (state.at !== 1 && state.list.filter(c => c.kind === p.hunter).length < due) spawnHunter();
-    if (state.at === 1 && state.list.filter(c => c.kind === 'crayfish').length < 4) spawnHunter();
+    const wait = state.at === 0 ? tune.first_threat : 8, lurk = state.at === 1 || p.ambush, due = Math.min(p.hunters, state.here < wait ? 0 : 1 + Math.floor((state.here - wait) / tune.threat_every));
+    if (!lurk && state.list.filter(c => c.kind === p.hunter).length < due) spawnHunter();
+    if (lurk && state.list.filter(c => c.kind === p.hunter).length < 4) spawnHunter();
   }
 }
 function effects(dt) {
@@ -410,7 +458,8 @@ function effects(dt) {
   const hw = W / c.z / 2, hh = H / c.z / 2, over = 130, tx = p.w + over * 2 < hw * 2 ? p.w / 2 : clamp(f.x + f.vx * 0.18, hw - over, p.w - hw + over), ty = p.h + over * 2 < hh * 2 ? p.h / 2 : clamp(f.y + f.vy * 0.18, hh - over, p.h - hh + over), k = 1 - Math.exp(-dt * 6);
   c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
 }
-function saveBest(won) { const b = { place: state.at, won, time: state.t }; if (!best || (won && !best.won) || (won === best.won && (won ? b.time < best.time : b.place > best.place))) { best = b; state.record = true; try { localStorage.setItem('frog-journey-best', JSON.stringify(b)); } catch {} } }
+function saveBest(won) { const b = { place: state.at, won, time: state.t, last: LAST }; if (!best || (won && !best.won) || (won === best.won && (won ? b.time < best.time : b.place > best.place))) { best = b; state.record = true; store('frog-journey-best', b); } }
+function keep(at) { saved = at ? { ...state.start } : null; store('frog-journey-save', saved); } // the trip goes on from here next time
 
 // ---- Painting the world -----------------------------------------------------------------------------
 let ALPHA = 1;
@@ -422,16 +471,20 @@ function ground(x0, y0, x1, y1) {
   ctx.fillStyle = tileOf('land' + i, p.land, p.landSpots, 20 + i); ctx.fillRect(x0, y0, w, h);
   shore(p, 22); ctx.fillStyle = tileOf('base' + i, p.base, p.spots, 60 + i); ctx.fill(); ctx.lineJoin = 'round';
   ctx.strokeStyle = p.edge; ctx.globalAlpha = 0.35; ctx.lineWidth = 26; ctx.stroke(); ctx.globalAlpha = 0.8; ctx.lineWidth = 4; ctx.stroke(); ctx.globalAlpha = 1;
-  if (i === 1) {
+  if (p.river) {
     ctx.save(); shore(p, 20); ctx.clip(); ctx.beginPath(); const a = Math.floor(x0 / 40) * 40; ctx.moveTo(a, riverY(a) - RIVER_HALF); for (let x = a; x <= x1 + 40; x += 40) ctx.lineTo(x, riverY(x) - RIVER_HALF + Math.sin(x * 0.05) * 7); for (let x = Math.ceil(x1 / 40) * 40 + 40; x >= a; x -= 40) ctx.lineTo(x, riverY(x) + RIVER_HALF + Math.cos(x * 0.05) * 7); ctx.closePath();
-    ctx.strokeStyle = '#fff2cf'; ctx.lineWidth = 34; ctx.stroke(); ctx.fillStyle = tileOf('river', RIVER.base, RIVER.spots, 90); ctx.fill(); ctx.strokeStyle = '#4c97a3'; ctx.globalAlpha = 0.65; ctx.lineWidth = 5; ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
+    ctx.strokeStyle = '#fff2cf'; ctx.lineWidth = 34; ctx.stroke(); ctx.fillStyle = tileOf('river' + i, p.river.base, p.river.spots, 90); ctx.fill(); ctx.strokeStyle = p.river.edge; ctx.globalAlpha = 0.65; ctx.lineWidth = 5; ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
     ctx.strokeStyle = 'rgba(240,255,250,.75)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; // the current, drawn as brush strokes
     for (let j = 0; j < 70; j++) { const x = (ART.noise(j) * p.w + state.t * tune.current * 1.5) % p.w, o = (ART.noise(j + 80) - 0.5) * 1.75 * RIVER_HALF; if (x < x0 - 80 || x > x1) continue; ctx.beginPath(); ctx.moveTo(x, riverY(x) + o); ctx.quadraticCurveTo(x + 30, riverY(x + 30) + o - 5, x + 50 + ART.noise(j + 9) * 40, riverY(x + 70) + o); ctx.stroke(); }
   }
-  if (i === 0) { ctx.strokeStyle = 'rgba(248,255,236,.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let j = 0; j < 46; j++) { const x = ART.noise(j + 11) * p.w, y = ART.noise(j + 71) * p.h, s = Math.sin(state.t * 0.9 + j) * 7; ctx.beginPath(); ctx.moveTo(x - 26 + s, y); ctx.quadraticCurveTo(x, y - 7, x + 26 + s, y); ctx.stroke(); } }
+  if (p.marks === 'dune' || p.marks === 'crack') { // wind lines in sand, cracks in ice
+    const ice = p.marks === 'crack'; ctx.strokeStyle = ice ? 'rgba(104,164,196,.55)' : 'rgba(176,112,58,.4)'; ctx.lineWidth = ice ? 3 : 5; ctx.lineCap = 'round';
+    for (let j = 0; j < 60; j++) { const x = ART.noise(j + 11) * p.w, y = ART.noise(j + 71) * p.h, l = 60 + ART.noise(j + 5) * 110; if (x > x1 || x + l * 1.4 < x0 || y < y0 - 60 || y > y1 + 60) continue; ctx.beginPath(); ctx.moveTo(x, y); if (ice) { ctx.lineTo(x + l * 0.4, y + 14); ctx.lineTo(x + l * 0.65, y - 12); ctx.lineTo(x + l, y + 8); ctx.moveTo(x + l * 0.4, y + 14); ctx.lineTo(x + l * 0.5, y + 44); } else ctx.bezierCurveTo(x + l * 0.4, y - 22, x + l * 0.8, y + 18, x + l * 1.4, y - 4); ctx.stroke(); }
+  }
+  if (p.marks === 'ripple') { ctx.strokeStyle = 'rgba(248,255,236,.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let j = 0; j < 46; j++) { const x = ART.noise(j + 11) * p.w, y = ART.noise(j + 71) * p.h, s = Math.sin(state.t * 0.9 + j) * 7; ctx.beginPath(); ctx.moveTo(x - 26 + s, y); ctx.quadraticCurveTo(x, y - 7, x + 26 + s, y); ctx.stroke(); } }
 }
 function shadow(x, y, r, k = 1) { ctx.fillStyle = inWater(x, y) ? 'rgba(30,86,92,.2)' : 'rgba(61,43,43,.22)'; ctx.beginPath(); ctx.ellipse(x, y, r * k, r * 0.36 * k, 0, 0, TAU); ctx.fill(); }
-const LONG = new Set(['snake', 'snakehead', 'minnow', 'crayfish', 'beetle', 'stag', 'strider']); // those that turn to where they go
+const LONG = new Set(['snake', 'snakehead', 'minnow', 'crayfish', 'beetle', 'stag', 'strider', 'agama', 'hornlizard', 'clownfish', 'piranha', 'krill', 'icefish', 'moray', 'shark', 'scorpion', 'caiman', 'seal', 'orca']); // those that turn to where they go
 function paintCreature(c) {
   const x = lx(c), y = ly(c), s = c.held ? c.shrink ?? 1 : Math.min(1, 0.3 + c.born * 2), jig = c.jolt ? Math.sin(c.t * 70) * c.r * 0.12 : 0;
   let tilt = 0; if (LONG.has(c.kind)) { const vx = c.mode === 'warn' ? Math.cos(c.aim) : c.vx, vy = c.mode === 'warn' ? Math.sin(c.aim) : c.vy; if (Math.hypot(vx, vy) > 0.5) tilt = clamp(Math.atan2(vy, Math.abs(vx) + 0.001), -1.2, 1.2) * (c.mode === 'hide' ? 0 : 0.85); }
@@ -444,7 +497,7 @@ function paintCreature(c) {
   ctx.globalAlpha = 1;
   const z = state.cam.z;
   if (c.mode === 'stun' && !c.held) for (let i = 0; i < 3; i++) star(x + Math.cos(state.t * 5 + i * 2.1) * c.r * 0.8, y - c.r * 1.35 + Math.sin(state.t * 5 + i * 2.1) * c.r * 0.2, c.r * 0.18, '#ffd45c');
-  if (c.mode === 'warn') { const k = 1 + Math.sin(state.t * 30) * 0.08; bang(x, y - c.r * (c.kind === 'heron' ? 2.4 : 1.75), 26 / z * k); }
+  if (c.mode === 'warn') { const k = 1 + Math.sin(state.t * 30) * 0.08; bang(x, y - c.r * (c.kind === 'heron' ? 2.4 : 1.9), 26 / z * k); }
   if (c.hunter && canEat(c) && !c.held && !state.won) { ctx.save(); ctx.strokeStyle = '#ffd45c'; ctx.lineWidth = 4 / z; ctx.setLineDash([12 / z, 9 / z]); ctx.lineDashOffset = -state.t * 40 / z; ctx.beginPath(); ctx.ellipse(x, y + c.r * 0.6, c.r * 1.35, c.r * 0.55, 0, 0, TAU); ctx.stroke(); ctx.restore(); }
 }
 function danger(x, y, c) { ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(214,58,44,.2)'; ctx.strokeStyle = 'rgba(190,44,36,.6)'; ctx.lineWidth = 2.5 / state.cam.z; ctx.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU + state.t * 0.3, r = c.r * (i % 2 ? 1.18 : 1.42); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.42); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
@@ -455,8 +508,8 @@ function telegraph(c) { // where it will strike, painted on the ground before it
   if (c.mode === 'roar') { ctx.strokeStyle = 'rgba(214,58,44,.5)'; ctx.lineWidth = 6 / z; for (let i = 0; i < 3; i++) { const q = ((0.75 - c.mt) / 0.75 + i / 3) % 1; ctx.beginPath(); ctx.ellipse(c.x, c.y, 520 * q, 390 * q, 0, 0, TAU); ctx.stroke(); } }
   if (c.mode !== 'warn' && c.mode !== 'leap') return;
   ctx.fillStyle = 'rgba(214,58,44,.24)'; ctx.strokeStyle = 'rgba(190,44,36,.85)'; ctx.lineWidth = 3 / z;
-  if (c.kind === 'heron' || c.kind === 'weasel') { const r = c.kind === 'heron' ? 58 : c.r * 1.15, q = c.mode === 'leap' ? 1 : clamp(1 - c.mt / tune[c.kind + '_warn'], 0, 1); ctx.beginPath(); ctx.ellipse(c.mark.x, c.mark.y, r, r * 0.75, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(c.mark.x, c.mark.y, r * q, r * 0.75 * q, 0, 0, TAU); ctx.fill(); return; }
-  const len = tune[c.kind + '_strike'] * (1 + state.at * tune.threat_ramp) * (c.kind === 'crayfish' ? 0.42 : 0.72); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.aim); ctx.beginPath(); ctx.moveTo(c.r, -c.r * 0.6); ctx.lineTo(len, -c.r * 0.6); ctx.lineTo(len + c.r, 0); ctx.lineTo(len, c.r * 0.6); ctx.lineTo(c.r, c.r * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  if (WAY[c.kind] === 'stab' || WAY[c.kind] === 'leap') { const r = WAY[c.kind] === 'stab' ? 58 : c.r * 1.15, q = c.mode === 'leap' ? 1 : clamp(1 - c.mt / tune[c.kind + '_warn'], 0, 1); ctx.beginPath(); ctx.ellipse(c.mark.x, c.mark.y, r, r * 0.75, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(c.mark.x, c.mark.y, r * q, r * 0.75 * q, 0, 0, TAU); ctx.fill(); return; }
+  const len = tune[c.kind + '_strike'] * (1 + state.at * tune.threat_ramp) * (WAY[c.kind] === 'ambush' ? 0.42 : 0.72); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.aim); ctx.beginPath(); ctx.moveTo(c.r, -c.r * 0.6); ctx.lineTo(len, -c.r * 0.6); ctx.lineTo(len + c.r, 0); ctx.lineTo(len, c.r * 0.6); ctx.lineTo(c.r, c.r * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
 }
 function paintFrog(f) {
   const x = lx(f), y = ly(f), up = lift01(f) * f.r, sq = Math.sin(f.squash * Math.PI) * 0.12, scared = state.hunted && state.list.some(c => c.hunter && !canEat(c) && c.mode === 'warn');
@@ -473,14 +526,17 @@ function paintWorld() {
   const c = state.cam, f = state.frog, z = mix(c.pz, c.z, ALPHA), sh = state.shake, cx = mix(c.px, c.x, ALPHA) + (vr() - 0.5) * sh / z, cy = mix(c.py, c.y, ALPHA) + (vr() - 0.5) * sh / z;
   const hw = W / z / 2, hh = H / z / 2, x0 = cx - hw, y0 = cy - hh, x1 = cx + hw, y1 = cy + hh, seen = (e, m) => e.x > x0 - m && e.x < x1 + m && e.y > y0 - m && e.y < y1 + m * 1.6;
   ctx.save(); ctx.scale(z, z); ctx.translate(-x0, -y0); ground(x0, y0, x1, y1);
-  const flat = d => d.type === 'lily' || d.type === 'leaf', look = d => ({ t: state.t, v: d.v, a: state.at === 2 ? '#c98b3c' : '#7fa94c', b: state.at === 2 ? '#a9672f' : '#5f8f41' });
-  for (const d of state.decor) if (flat(d) && seen(d, d.r)) ART.with(ctx, d.x, d.y + (d.type === 'lily' ? Math.sin(state.t + d.v * 9) * 2 : 0), d.r, false, d.type === 'leaf' ? d.v * 6 : 0, () => ART.prop(d.type, look(d)));
+  const place = P(), flat = d => FLAT.has(d.type), look = d => ({ t: state.t, v: d.v, a: place.grass[0], b: d.type === 'pebble' ? place.rock[1] : place.grass[1] });
+  for (const d of state.decor) if (flat(d) && seen(d, d.r)) ART.with(ctx, d.x, d.y + (d.type === 'lily' ? Math.sin(state.t + d.v * 9) * 2 : 0), d.r, false, d.type === 'leaf' || d.type === 'starfish' ? d.v * 6 : 0, () => ART.prop(d.type, look(d)));
   for (const r of state.rings) { ctx.strokeStyle = `rgba(245,255,248,${0.6 * (1 - r.t)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r * (1 + r.t * 1.6), r.r * 0.4 * (1 + r.t * 1.6), 0, 0, TAU); ctx.stroke(); }
   for (const e of state.list) if (e.hunter) telegraph(e);
-  if (!touch && mouse.seen && scene === 'play') { const w = toWorld(mouse), a = Math.atan2(w.y - f.y, w.x - f.x), R = reach(); ctx.fillStyle = 'rgba(255,250,228,.85)'; for (let i = 2; i <= 9; i++) { const q = R * i / 9; ctx.beginPath(); ctx.ellipse(f.x + Math.cos(a) * q, f.y + Math.sin(a) * q, 3.4 / z, 3.4 / z, 0, 0, TAU); ctx.fill(); } }
+  if (scene === 'play' && !state.caught) { // how far the tongue goes by itself
+    const m = mouth(f), R = autoReach(); ctx.save(); ctx.strokeStyle = 'rgba(255,250,228,.75)'; ctx.lineWidth = 3 / z; ctx.lineCap = 'round'; ctx.setLineDash([1 / z, 13 / z]); ctx.lineDashOffset = -state.t * 10 / z; ctx.beginPath(); ctx.arc(m.x, f.y, R, 0, TAU); ctx.stroke(); ctx.restore();
+  }
   const all = [];
   for (const d of state.decor) if (!flat(d) && seen(d, d.r * 3.2)) all.push([d.y, () => ART.with(ctx, d.x, d.y, d.r, false, 0, () => ART.prop(d.type, look(d)))]);
-  for (const o of state.rocks) if (seen(o, o.r * 3.2)) all.push([o.y, () => ART.with(ctx, o.x, o.y, o.r, false, 0, () => ART.prop(o.type, { t: state.t, v: o.v, moss: true, a: state.at === 2 ? '#a08f8c' : '#94a3a0', b: state.at === 2 ? '#cbb7a7' : '#c3d0c6' }))]);
+  for (const b of state.bushes) if (seen(b, b.r * 1.3)) all.push([b.y + b.r * 0.3, () => { ctx.globalAlpha = state.hidden && Math.hypot(b.x - f.x, b.y - f.y) < b.r * 1.1 ? 0.6 : 1; ART.with(ctx, b.x, b.y + b.r * 0.3, b.r, false, 0, () => ART.prop('bush', look(b))); ctx.globalAlpha = 1; }]);
+  for (const o of state.rocks) if (seen(o, o.r * 3.2)) all.push([o.y, () => ART.with(ctx, o.x, o.y, o.r, false, 0, () => ART.prop(o.type, { t: state.t, v: o.v, moss: state.at < 4 || state.at === 7, a: place.rock[0], b: place.rock[1] }))]);
   for (const e of state.list) if (!e.held && seen(e, e.r * 4)) all.push([e.mode === 'hide' ? e.y - e.r * 3 : e.y + (e.fly ? 30 : 0), () => paintCreature(e)]);
   if (!(state.caught && state.caughtT > 0.25)) all.push([f.y, () => paintFrog(f)]);
   all.sort((a, b) => a[0] - b[0]); for (const [, go] of all) go();
@@ -490,37 +546,51 @@ function paintWorld() {
   const X = x => (x - x0) * z, Y = y => (y - y0) * z;
   for (const p of state.pops) { ctx.globalAlpha = clamp((0.95 - p.t) * 4, 0, 1); text(p.s, X(p.x), Y(p.y) - p.t * 50, p.size * (1 + Math.max(0, 0.15 - p.t) * 2), p.c, 'center', 1); } ctx.globalAlpha = 1;
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.restore();
+  weather(place.air, x0 * z, y0 * z);
   if (state.flash) { ctx.fillStyle = `rgba(255,236,160,${state.flash * 0.3})`; ctx.fillRect(0, 0, W, H); }
 }
-function icon(kind, x, y, r, lit = true) { ctx.save(); if (!lit) ctx.globalAlpha = 0.45; const long = { snake: 0.45, snakehead: 0.68, heron: 0.62, tiger: 0.62, weasel: 0.62, crayfish: 0.68, dragonfly: 0.8, minnow: 0.9, strider: 0.72 }[kind] || 0.9; ART.with(ctx, x + (kind === 'snake' ? r * 0.5 : 0), y + (kind === 'heron' ? r * 0.3 : kind === 'tiger' ? r * 0.12 : 0), r * long, false, 0, () => ART.draw(kind, { t: 1, scared: false })); ctx.restore(); }
+function weather(air, sx, sy) { // what hangs in the air: it moves with the ground, so it does not stick to the screen
+  const t = state.t, n = ART.noise, wrap = (v, m) => ((v % m) + m) % m; ctx.lineCap = 'round';
+  if (air) for (let i = 0; i < 46; i++) {
+    const a = n(i + 31), b = n(i + 77), c = n(i + 131), fall = { snow: 45 + c * 50, rain: 620, bubble: -50 - c * 60, firefly: 0 }[air], x = wrap(a * (W + 60) + Math.sin(t * (0.6 + c) + i) * (air === 'rain' ? 0 : 26) - sx, W + 60) - 30, y = wrap(b * (H + 60) + t * fall - sy, H + 60) - 30;
+    if (air === 'snow') { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, 2 + c * 4, 0, TAU); ctx.fill(); }
+    else if (air === 'rain') { ctx.strokeStyle = 'rgba(232,248,246,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 22); ctx.stroke(); }
+    else if (air === 'bubble') { if (i % 2) continue; ctx.strokeStyle = 'rgba(244,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 3 + c * 7, 0, TAU); ctx.stroke(); }
+    else if (i % 2) { const k = 0.5 + 0.5 * Math.sin(t * 2 + i * 1.7); ctx.fillStyle = `rgba(255,240,140,${0.25 * k})`; ctx.beginPath(); ctx.arc(x, y, 11, 0, TAU); ctx.fill(); ctx.fillStyle = `rgba(255,250,190,${0.95 * k})`; ctx.beginPath(); ctx.arc(x, y, 3, 0, TAU); ctx.fill(); }
+  }
+  if (state.wind) { const k = Math.abs(state.wind) / tune.wind_push, side = Math.sign(state.wind); ctx.fillStyle = `rgba(226,170,104,${0.22 * k})`; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = `rgba(255,240,206,${0.75 * k})`; for (let i = 0; i < 38; i++) { const l = 60 + n(i + 7) * 120, x = wrap(n(i + 50) * (W + 240) + side * t * (700 + n(i) * 400), W + 240) - 120, y = n(i + 90) * H + Math.sin(t * 3 + i) * 6; ctx.lineWidth = 2 + n(i + 3) * 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + side * l * 0.5, y - 7, x + side * l, y); ctx.stroke(); } }
+}
+const ICON = { snake: 0.45, snakehead: 0.68, heron: 0.62, tiger: 0.62, weasel: 0.62, crayfish: 0.68, dragonfly: 0.8, minnow: 0.9, strider: 0.72, mouse: 0.72, hyena: 0.68, lion: 0.6, moray: 0.6, shark: 0.6, scorpion: 0.68, eagle: 0.72, toucan: 0.6, caiman: 0.52, seal: 0.62, orca: 0.6, agama: 0.75, hummer: 0.72, owl: 0.8, hedgehog: 0.82, krill: 0.75, icefish: 0.78, penguin: 0.78 };
+const ICON_DX = { snake: 0.5, moray: 0.45, caiman: 0.15, eagle: 0, agama: 0.25 }, ICON_DY = { heron: 0.3, tiger: 0.12, lion: 0.12, hyena: 0.12, eagle: 0.15, toucan: 0.1, owl: 0.2, penguin: 0.12, scorpion: 0.15 };
+function icon(kind, x, y, r, lit = true) { ctx.save(); if (!lit) ctx.globalAlpha = 0.45; ART.with(ctx, x + r * (ICON_DX[kind] || 0), y + r * (ICON_DY[kind] || 0), r * (ICON[kind] || 0.9), false, 0, () => ART.draw(kind, { t: 1, scared: false })); ctx.restore(); }
 function smallButton(key, x, y, draw) { buttons.push({ key, x, y, w: 58, h: 58 }); card(x, y, 58, 58); ctx.save(); ctx.translate(x + 29, y + 29); ctx.fillStyle = ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round'; draw(); ctx.restore(); }
 function soundButton(x, y) { smallButton('KeyM', x, y, () => { ctx.beginPath(); ctx.moveTo(-17, -6); ctx.lineTo(-9, -6); ctx.lineTo(1, -15); ctx.lineTo(1, 15); ctx.lineTo(-9, 6); ctx.lineTo(-17, 6); ctx.closePath(); ctx.fill(); ctx.beginPath(); if (muted) { ctx.moveTo(8, -7); ctx.lineTo(19, 7); ctx.moveTo(19, -7); ctx.lineTo(8, 7); } else { ctx.arc(3, 0, 9, -0.8, 0.8); ctx.moveTo(14, -12); ctx.arc(3, 0, 16, -0.8, 0.8); } ctx.stroke(); }); }
 function hud() {
-  const p = P(), tall = H > W, y = 18, bw = tall ? W - 36 : Math.min(620, W - 560), bx = tall ? 18 : (W - bw) / 2, by = tall ? 92 : y, f = state.frog;
+  const p = P(), tall = W < 900, y = 18, bw = tall ? W - 36 : Math.min(620, W - 560), bx = tall ? 18 : (W - bw) / 2, by = tall ? 92 : y, f = state.frog;
   const label = `${p.name} · ${sizeText()}`, lw = widthOf(label, 28) + 40; card(18, y, lw, 58); text(label, 38, y + 31, 28, INK, 'left');
   smallButton('KeyP', W - 76, y, () => { ctx.fillRect(-12, -14, 8, 28); ctx.fillRect(4, -14, 8, 28); }); soundButton(W - 146, y);
   card(bx, by, bw, 58); const x0 = bx + 22, len = bw - 78, ready = grown() >= 1 || tune[p.king + '_r'] < f.r * tune.eat_ratio; // the food chain: whoever the bar has passed is food
   ctx.fillStyle = '#e4d6ac'; ctx.beginPath(); ctx.roundRect(x0, by + 23, len, 14, 7); ctx.fill(); ctx.fillStyle = ready ? '#f2913d' : '#7cba4a'; ctx.beginPath(); ctx.roundRect(x0, by + 23, Math.max(14, len * grown()), 14, 7); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.roundRect(x0, by + 23, len, 14, 7); ctx.stroke();
   for (const k of [...Object.keys(p.bugs).slice(2), p.hunter, p.king]) { const need = tune[k + '_r'] / tune.eat_ratio, g = clamp((need ** 2 - tune.frog_r ** 2) / (fullR() ** 2 - tune.frog_r ** 2), 0, 1), ok = f.r > need, x = x0 + len * g; ctx.beginPath(); ctx.ellipse(x, by + 30, 25, 24, 0, 0, TAU); ctx.fillStyle = ok ? '#ffe28a' : '#e9ded0'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = ok ? INK : '#b0483a'; ctx.stroke(); icon(k, x, by + 30, 21, ok); }
   if (state.combo > 1) { const s = `연속 ${state.combo}`, w = widthOf(s, 26) + 32, cy = tall ? 162 : 88; card(18, cy, w, 46, '#ffe28a', 14); text(s, 18 + w / 2, cy + 24, 26); }
-  if (state.sayT > 0) { const size = tall ? 28 : 30, w = Math.min(W - 24, widthOf(state.say, size) + 56), yy = tall ? 232 : 118, q = clamp(state.sayT * 4, 0, 1); ctx.globalAlpha = q; card(W / 2 - w / 2, yy, w, 60, '#fffbe9'); text(state.say, W / 2, yy + 31, size); ctx.globalAlpha = 1; }
+  if (state.sayT > 0) { const size = Math.min(tall ? 28 : 30, (W - 80) / widthOf(state.say, 100) * 100), w = widthOf(state.say, size) + 56, yy = tall ? 232 : 118, q = clamp(state.sayT * 4, 0, 1); ctx.globalAlpha = q; card(W / 2 - w / 2, yy, w, 60, '#fffbe9'); text(state.say, W / 2, yy + 31, size); ctx.globalAlpha = 1; }
   const king = state.list.find(c => c.king);
   if (king && ready && !state.won && !king.held) { // the way to the king
     const c = state.cam, dx = (king.x - c.x) * c.z, dy = (king.y - c.y) * c.z, k = Math.min((W / 2 - 80) / Math.abs(dx || 1), (H / 2 - (tall ? 190 : 110)) / Math.abs(dy || 1));
     if (k < 1) { const x = W / 2 + dx * k, yy = H / 2 + dy * k, a = Math.atan2(dy, dx); ctx.save(); ctx.translate(x, yy); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(62, 0); ctx.lineTo(34, -20); ctx.lineTo(34, 20); ctx.closePath(); ctx.fillStyle = '#f2913d'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore(); ctx.beginPath(); ctx.ellipse(x, yy, 38, 37, 0, 0, TAU); ctx.fillStyle = '#ffe28a'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); icon(p.king, x, yy, 32); }
   }
   if (touch) { const on = stick.id !== null, x = on ? stick.x0 : 130, yy = on ? stick.y0 : H - 140; ctx.globalAlpha = on ? 0.75 : 0.45; ctx.lineWidth = 5; ctx.strokeStyle = CREAM; ctx.fillStyle = 'rgba(61,43,43,.25)'; ctx.beginPath(); ctx.arc(x, yy, 78, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = CREAM; ctx.beginPath(); ctx.arc(x + stick.dx * 78, yy + stick.dy * 78, 32, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
-  if (state.at === 0 && !state.score && !state.caught) { const s = touch ? '왼쪽을 끌어 이동 · 벌레를 톡 눌러 혀 쏘기' : 'WASD로 이동 · 클릭해서 혀 쏘기', w = widthOf(s, 28) + 48; card(W / 2 - w / 2, H - 84, w, 56, '#fffbe9'); text(s, W / 2, H - 55, 28); }
+  if (state.at === 0 && !state.score && !state.caught) { const s = touch ? '화면을 끌어 이동 · 가까이 가면 혀가 저절로!' : 'WASD·마우스로 이동 · 가까이 가면 혀가 저절로!', w = widthOf(s, 28) + 48; card(W / 2 - w / 2, H - 84, w, 56, '#fffbe9'); text(s, W / 2, H - 55, 28); }
 }
 function bigButton(key, label, x, y, w, fill = '#f2913d') { buttons.push({ key, x: x - w / 2, y, w, h: 74 }); card(x - w / 2, y + 6, w, 74, INK, 22, 0); card(x - w / 2, y, w, 74, fill, 22, 5); text(label, x, y + 39, 34, INK); }
 function veil(a = 0.55) { ctx.fillStyle = `rgba(44,32,38,${a})`; ctx.fillRect(0, 0, W, H); }
 const clockText = t => `${Math.floor(t / 60)}분 ${String(Math.floor(t % 60)).padStart(2, '0')}초`;
-function menuOf(y, w) { // what this frog has eaten, drawn as a menu
-  const got = Object.keys(NAMES).filter(k => state.eaten[k]), cols = Math.max(1, Math.min(got.length, Math.floor(w / 92)));
-  got.forEach((k, i) => { const row = Math.floor(i / cols), n = Math.min(cols, got.length - row * cols), x = W / 2 + (i % cols - (n - 1) / 2) * 92, yy = y + row * 92; icon(k, x, yy, 30); text(`×${state.eaten[k]}`, x, yy + 44, 24); });
-  return Math.ceil(got.length / cols) * 92;
+function menuOf(eaten, y, w, room = 92) { // what this frog has eaten, drawn as a menu that shrinks to its room
+  const got = Object.keys(NAMES).filter(k => eaten[k]); let cell = 92, cols = 1; if (!got.length) return;
+  for (;; cell -= 2) { cols = Math.max(1, Math.min(got.length, Math.floor(w / cell))); if (Math.ceil(got.length / cols) * cell <= room || cell <= 44) break; }
+  got.forEach((k, i) => { const row = Math.floor(i / cols), n = Math.min(cols, got.length - row * cols), x = W / 2 + (i % cols - (n - 1) / 2) * cell, yy = y + row * cell, q = cell / 92; icon(k, x, yy, 30 * q); text(`×${eaten[k]}`, x, yy + 44 * q, Math.max(17, 24 * q)); });
 }
-function drawnScene(at, y) { ctx.save(); ctx.fillStyle = tileOf(at === 1 ? 'river' : 'base' + at, ...(at === 1 ? [RIVER.base, RIVER.spots] : [PLACES[at].base, PLACES[at].spots]), at === 1 ? 90 : 60 + at); ctx.fillRect(0, 0, W, H); ctx.restore(); }
+function drawnScene(at) { ctx.fillStyle = tileOf('base' + at, PLACES[at].base, PLACES[at].spots, 60 + at); ctx.fillRect(0, 0, W, H); }
 function multiplyPaper() { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.restore(); }
 function hill(y, color, amp, k, s = 0) { ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, y + Math.sin(x * k + s) * amp + Math.sin(x * k * 2.3 + s) * amp * 0.4); ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = 'rgba(61,43,43,.35)'; ctx.lineWidth = 3; ctx.stroke(); }
 function openAir(sky, sun, warm) { // the storybook backdrop of the title and the ending
@@ -530,18 +600,35 @@ function openAir(sky, sun, warm) { // the storybook backdrop of the title and th
 }
 
 // ---- Scenes ---------------------------------------------------------------------------------------
+function worldMap() { // the map between two countries, the Pacific in the middle; a phone sees the part the frog is crossing
+  const k = clamp((state.trip - 0.5) / 3, 0, 1), e = k * k * (3 - 2 * k), from = state.at, next = PLACES[from + 1], tall = H > W, u = tall ? 4.6 : Math.min((W - 110) / 360, (H - 215) / 166), lat = 1.05;
+  const stops = PLACES.slice(2), way = i => { const a = stops[i].map, b = stops[i + 1].map, arc = Math.min(14, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.22); return q => [mix(a[0], b[0], q), mix(a[1], b[1], q) + Math.sin(q * Math.PI) * arc]; };
+  const [flon, flat] = way(from - 2)(e), half = W / 2 / u, mid = tall ? clamp(flon, -20 + half, 340 - half) : 160, X = l => W / 2 + (l - mid) * u, Y = l => H * 0.5 + (tall ? 60 : 48) - l * u * lat;
+  ctx.fillStyle = tileOf('sea', '#a8d8dc', ['#8cc8d2', '#c2e6e0', '#98d0d4', '#d4eee0'], 33); ctx.fillRect(0, 0, W, H);
+  for (const l of ART.LANDS) { ctx.beginPath(); for (let i = 0; i < l.length; i += 2) ctx.lineTo(X(l[i]), Y(l[i + 1])); ctx.closePath(); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,250,228,.7)'; ctx.lineWidth = 14; ctx.stroke(); ctx.fillStyle = l[1] < -60 ? '#f4fafa' : '#dfd19a'; ctx.fill(); ctx.strokeStyle = l[1] < -60 ? '#7fb0c8' : '#a8884e'; ctx.lineWidth = 3.5; ctx.stroke(); }
+  for (let i = 0; i < stops.length - 1; i++) for (let j = 1; j < 20; j++) { const q = j / 20, done = i < from - 2 || (i === from - 2 && q < e), [a, b] = way(i)(q); if (!done && i > from - 2) continue; ctx.fillStyle = done ? '#c8452f' : '#fff6dc'; ctx.beginPath(); ctx.ellipse(X(a), Y(b), 5.5, 4.5, 0, 0, TAU); ctx.fill(); }
+  stops.forEach((p, i) => { const x = X(p.map[0]), y = Y(p.map[1]), seen = i <= from - 1; ctx.beginPath(); ctx.arc(x, y, seen ? 11 : 8, 0, TAU); ctx.fillStyle = seen ? '#f2913d' : '#e9ded0'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke(); if (!seen) { text('?', x, y - 24, 26, INK, 'center', CREAM); return; } const s = i ? p.name : '한국', w = widthOf(s, 24) + 24, up = p.map[1] < -50; card(x - w / 2, up ? y - 54 : y + 16, w, 38, i <= from - 2 ? '#ffe28a' : CREAM, 12, 3); text(s, x, (up ? y - 54 : y + 16) + 20, 24); });
+  const hop = k > 0 && k < 1 ? Math.abs(Math.sin(state.trip * 7)) : 0; ART.with(ctx, X(flon), Y(flat) - 34 - hop * 22, tall ? 44 : 36, way(from - 2)(1)[0] < way(from - 2)(0)[0], 0, () => ART.frog({ t: state.trip, hop: hop * 0.7, journey: from + (k > 0.05 ? 1 : 0), belly: 0.2 }));
+  const size = Math.min(tall ? 38 : 42, (W - 90) / widthOf(next.trip[0], 100) * 100), size2 = Math.min(28, (W - 90) / widthOf(next.trip[1], 100) * 100), w = Math.max(widthOf(next.trip[0], size), widthOf(next.trip[1], size2)) + 60, ty = tall ? 120 : 14;
+  card(W / 2 - w / 2, ty, w, 106, '#fffbe9', 22, 4); text(next.trip[0], W / 2, ty + 36, size); text(next.trip[1], W / 2, ty + 80, size2); multiplyPaper();
+  text(`${from < LAST - 1 ? `다음에 ${LAST - 1 - from}곳 더` : '마지막 여행지'} · ${touch ? '누르면' : 'Enter로'} 바로 출발`, W / 2, H - 24, 24, INK, 'center', CREAM);
+}
 const ROUTE = [[0.16, 0.7], [0.5, 0.56], [0.83, 0.36]];
 const scenes = {
   figures: {
     update(dt) { state.t += dt; },
     draw() {
-      drawnScene(0); const all = [...Object.keys(NAMES), 'frog'], cols = W > H ? 6 : 3, cw = W / cols, ch = H / Math.ceil(all.length / cols);
-      all.forEach((k, i) => { const x = (i % cols + 0.5) * cw, y = (Math.floor(i / cols) + 0.5) * ch - 10, big = { heron: 46, tiger: 48, snake: 36, snakehead: 48, weasel: 44, crayfish: 46 }[k] || 50; ART.with(ctx, x + (k === 'snake' ? 40 : 0), y + (k === 'heron' ? 28 : 0), big, false, 0, () => k === 'frog' ? ART.frog({ t: state.t, journey: 2 }) : ART.draw(k, { t: state.t, angry: HUNTERS.has(k) })); text(k === 'frog' ? '개구리' : NAMES[k], x, y + ch * 0.42, 24); });
+      drawnScene(0); const all = [...Object.keys(NAMES), 'frog'], cols = W > H ? 10 : 6, cw = W / cols, ch = H / Math.ceil(all.length / cols);
+      all.forEach((k, i) => { const x = (i % cols + 0.5) * cw, y = (Math.floor(i / cols) + 0.5) * ch - 10, big = 44 * (ICON[k] || 0.85); ART.with(ctx, x + 44 * (ICON_DX[k] || 0), y + 44 * (ICON_DY[k] || 0), big, false, 0, () => k === 'frog' ? ART.frog({ t: state.t, journey: 2 }) : ART.draw(k, { t: state.t, angry: HUNTERS.has(k) })); text(k === 'frog' ? '개구리' : NAMES[k], x, y + ch * 0.42, 18); });
       multiplyPaper();
     },
   },
+  plants: { // every plant and stone, and the hats
+    update(dt) { state.t += dt; },
+    draw() { drawnScene(3); const all = Object.keys(ART.props), cols = 9, cw = W / cols, ch = H / 5; all.forEach((k, i) => ART.with(ctx, (i % cols + 0.5) * cw, (Math.floor(i / cols) + 0.85) * ch, k in SLIM ? 38 : 50, false, 0, () => ART.prop(k, { t: 1, v: 0.6, a: '#7fa94c', b: '#c3d0c6' }))); PLACES.forEach((p, i) => ART.with(ctx, (i + 0.5) * cw, ch * 4.6, 42, false, 0, () => ART.frog({ t: 1, journey: i }))); },
+  },
   title: {
-    update(dt) { state.t += dt; if (pressed('Enter') || pressed('Space')) { reset(); scene = 'play'; } },
+    update(dt) { state.t += dt; if (pressed('KeyN') || ((pressed('Enter') || pressed('Space')) && !saved)) { reset(); keep(0); scene = 'play'; } else if (pressed('Enter') || pressed('Space')) { reset(); resume(saved); scene = 'play'; } },
     draw() {
       const tall = H > W, t = state.t, y = H * (tall ? 0.17 : 0.2); openAir(['#cdeaf0', '#fdf3cf'], '#ffe08a'); 
       hill(H * 0.73, '#7cc3b4', 10, 0.011, 1); ctx.fillStyle = tileOf('base0', PLACES[0].base, PLACES[0].spots, 60); ctx.save(); ctx.globalAlpha = 0.65; ctx.fillRect(0, H * 0.75, W, H * 0.25); ctx.restore();
@@ -556,9 +643,9 @@ const scenes = {
       const cx = tall ? W / 2 : W * 0.68, size = tall ? 100 : Math.min(112, W * 0.085);
       text('개구리 대장정', cx, y + 10, size, '#fffbe9', 'center', '#35543a', 900); text('먹고, 커지고, 떠나자!', cx, y + size * 0.95, 34, INK);
       const py = tall ? H * 0.68 : H * 0.42, pw = tall ? W - 60 : Math.min(560, W * 0.52); card(cx - pw / 2, py, pw, 150, '#fffbe9');
-      (touch ? ['왼쪽 끌기: 이동', '톡 누르기: 그쪽으로 혀 쏘기', '나보다 크면 도망, 작으면 꿀꺽!'] : ['WASD·방향키: 이동', '마우스 클릭·스페이스: 혀 쏘기', '나보다 크면 도망, 작으면 꿀꺽!']).forEach((s, i) => text(s, cx, py + 32 + i * 43, 28));
-      bigButton('Enter', '여행 시작', cx, py + 172, 300);
-      if (best) text(best.won ? `최고 기록: 완주 ${clockText(best.time)}` : `최고 기록: ${PLACES[best.place].name}까지`, cx, py + 278, 26, INK, 'center', '#fff6dc');
+      [touch ? '화면을 끌면 이동' : 'WASD·방향키·마우스 누르기: 이동', '가까이 가면 혀가 저절로 낚아채요', '나보다 크면 도망, 작으면 꿀꺽!'].forEach((s, i) => text(s, cx, py + 32 + i * 43, 28));
+      if (saved) { bigButton('Enter', `이어서: ${PLACES[saved.at].name}`, cx - 105, py + 172, 310); bigButton('KeyN', '처음부터', cx + 160, py + 172, 200, '#b7dd6c'); } else bigButton('Enter', '여행 시작', cx, py + 172, 300);
+      if (best) text(best.won ? `최고 기록: 세계 일주 ${clockText(best.time)}` : `최고 기록: ${PLACES[best.place].name}까지`, cx, py + 278, 26, INK, 'center', '#fff6dc');
       soundButton(W - 76, 18);
     },
   },
@@ -569,18 +656,16 @@ const scenes = {
       if (state.caught) { state.caughtT += dt; effects(dt); if (state.caughtT > 1.15) { saveBest(false); state.overT = 0; scene = 'over'; } return; }
       if (state.freeze > 0) { state.freeze -= dt; return; }
       const f = state.frog, slow = state.slow > 0 ? 0.35 : 1; state.slow = Math.max(0, state.slow - dt);
-      const s = shots.shift(); if (s) state.want = { ...toWorld(s), t: 0.2 };
-      if (pressed('Space') || down.has('Space')) state.want = { ...((n => ({ x: n.x, y: n.y }))(nearest())), t: 0.05 };
-      else if (mouse.held && !f.tongue && f.rest <= 0) state.want = { ...toWorld(mouse), t: 0.05 };
-      if (state.want) { if (!f.tongue && f.rest <= 0) { shoot(state.want.x, state.want.y); state.want = null; } else if ((state.want.t -= dt) < 0) state.want = null; }
+      if (!f.tongue && f.rest <= 0 && !state.caught && !state.won) { const c = meal(); if (c) shoot(c); }
       music(dt); world(dt * slow); effects(dt);
-      if (state.won > 0) { state.won -= dt; if (state.won <= 0) { if (state.at < 2) { scene = 'travel'; state.trip = 0; } else { state.gained = '산의 왕을 삼켰다!'; saveBest(true); state.overT = 0; scene = 'results'; } } else if (state.won < 0.02) state.won = 0.01; }
+      if (state.won > 0) { state.won -= dt; if (state.won <= 0) { if (state.at < LAST) { scene = 'travel'; state.trip = 0; } else { saveBest(true); keep(0); state.overT = 0; scene = 'results'; } } else if (state.won < 0.02) state.won = 0.01; }
     },
     draw() { paintWorld(); hud(); },
   },
   travel: { // a page of the map between two places
-    update(dt) { state.trip += dt; state.t += 0; if (state.trip > 4.6 || (state.trip > 0.5 && (pressed('Enter') || pressed('Space')))) { arrive(state.at + 1); shots = []; scene = 'play'; } },
+    update(dt) { state.trip += dt; state.t += 0; if (state.trip > 4.6 || (state.trip > 0.5 && (pressed('Enter') || pressed('Space')))) { arrive(state.at + 1); keep(state.at); scene = 'play'; } },
     draw() {
+      if (state.at >= 2) { worldMap(); return; }
       const k = clamp((state.trip - 0.5) / 3, 0, 1), e = k * k * (3 - 2 * k), from = state.at, my = H > W ? 0.25 : 0, pt = i => [ROUTE[i][0] * W, (ROUTE[i][1] * (1 - my) + my * 0.55) * H];
       ctx.fillStyle = '#f3e3b8'; ctx.fillRect(0, 0, W, H); ctx.lineWidth = 6; ctx.strokeStyle = '#b98f55'; ctx.strokeRect(24, 24, W - 48, H - 48); ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 72);
       const [ax, ay] = pt(0), [bx, by] = pt(1), [cx, cy] = pt(2);
@@ -590,41 +675,42 @@ const scenes = {
       for (const d of [-110, 96]) ART.with(ctx, cx + d, cy + 96, 26, false, 0, () => ART.prop('tree', { t: state.trip, v: d > 0 ? 0.7 : 0.2 })); ctx.restore();
       const curve = (i, q) => { const [x0, y0] = pt(i), [x1, y1] = pt(i + 1); return [mix(x0, x1, q), mix(y0, y1, q) - Math.sin(q * Math.PI) * 60 + 20]; };
       for (let i = 0; i < 2; i++) for (let j = 1; j < 16; j++) { const q = j / 16, done = i < from || (i === from && q < e), [x, y] = curve(i, q); ctx.fillStyle = done ? '#c8452f' : '#c9ac74'; ctx.beginPath(); ctx.ellipse(x, y + 26, 7, 5, 0, 0, TAU); ctx.fill(); }
-      PLACES.forEach((p, i) => { const [x, y] = pt(i), w = widthOf(p.name, 30) + 36; card(x - w / 2, y + 104, w, 48, i <= from ? '#ffe28a' : CREAM, 14, 3); text(p.name, x, y + 129, 30); });
+      PLACES.slice(0, 3).forEach((p, i) => { const [x, y] = pt(i), w = widthOf(p.name, 30) + 36; card(x - w / 2, y + 104, w, 48, i <= from ? '#ffe28a' : CREAM, 14, 3); text(p.name, x, y + 129, 30); });
       const [x, y] = curve(from, e), hop = k > 0 && k < 1 ? Math.abs(Math.sin(state.trip * 7)) : 0;
       ART.with(ctx, x, y - hop * 26, 46, false, 0, () => ART.frog({ t: state.trip, hop: hop * 0.7, journey: state.at + (k > 0.05 ? 1 : 0), belly: 0.2 }));
-      multiplyPaper(); const ty = H > W ? 130 : 96; text(from === 0 ? '연못이 좁아졌다. 강으로 떠나자!' : '강도 좁아졌다. 산으로 떠나자!', W / 2, ty, H > W ? 38 : 46, INK); text(from === 0 ? '봇짐을 챙겼어요. 더 큰 세상에서는 다시 꼬마예요' : '삿갓을 썼어요. 산에서는 또다시 꼬마예요', W / 2, ty + 54, 28, INK);
+      multiplyPaper(); const ty = H > W ? 130 : 96; text(PLACES[from + 1].trip[0], W / 2, ty, H > W ? 38 : 46, INK); text(PLACES[from + 1].trip[1], W / 2, ty + 54, 28, INK);
       text(touch ? '누르면 바로 출발' : 'Enter로 바로 출발', W / 2, H - 66, 26, INK);
     },
   },
   pause: {
-    update() { if (pressed('KeyP') || pressed('Escape') || pressed('Enter')) { shots = []; scene = 'play'; } else if (pressed('KeyR')) { reset(); scene = 'play'; } },
-    draw() { paintWorld(); veil(); const y = H / 2 - 190; card(W / 2 - 230, y, 460, 380, '#fffbe9', 28, 5); text('잠깐 쉬는 중', W / 2, y + 62, 46); text(`${P().name} · 키 ${sizeText()}`, W / 2, y + 118, 28); bigButton('KeyP', '계속하기', W / 2, y + 160, 320); bigButton('KeyR', '처음부터', W / 2, y + 260, 320, '#b7dd6c'); },
+    update() { if (pressed('KeyP') || pressed('Escape') || pressed('Enter')) { scene = 'play'; } else if (pressed('KeyR')) { resume(state.start); scene = 'play'; } else if (pressed('KeyT')) scene = 'title'; },
+    draw() { paintWorld(); veil(); const y = H / 2 - 240; card(W / 2 - 230, y, 460, 480, '#fffbe9', 28, 5); text('잠깐 쉬는 중', W / 2, y + 62, 46); text(`${P().name} · 키 ${sizeText()}`, W / 2, y + 118, 28); bigButton('KeyP', '계속하기', W / 2, y + 160, 320); bigButton('KeyR', '이 지역 다시', W / 2, y + 260, 320, '#b7dd6c'); bigButton('KeyT', '첫 화면으로', W / 2, y + 360, 320, '#e9ded0'); },
   },
   over: {
-    update(dt) { state.overT += dt; if (state.overT > 0.35 && (pressed('KeyR') || pressed('Enter') || pressed('Space'))) { reset(); shots = []; scene = 'play'; } },
+    update(dt) { state.overT += dt; if (state.overT > 0.35 && (pressed('KeyR') || pressed('Enter') || pressed('Space'))) { resume(state.start); scene = 'play'; } },
     draw() {
-      paintWorld(); veil(0.6); const got = Object.keys(state.eaten).length, w = Math.min(680, W - 40), rows = Math.ceil(got / Math.max(1, Math.min(got, Math.floor((w - 40) / 92)))) || 0, h = 400 + rows * 92, y = (H - h) / 2, by = state.caught?.kind || 'snake';
+      paintWorld(); veil(0.6); const here = {}; for (const k in state.eaten) { const n = state.eaten[k] - (state.start.eaten[k] || 0); if (n > 0) here[k] = n; }
+      const got = Object.keys(here).length, w = Math.min(680, W - 40), h = 400 + (got ? 92 : 0), y = (H - h) / 2, by = state.caught?.kind || 'snake';
       card(W / 2 - w / 2, y, w, h, '#fffbe9', 28, 5); icon(by, W / 2, y + 66, 50); text(`${NAMES[by]}에게 잡혔어요`, W / 2, y + 146, 44); text(`${P().name}에서 ${sizeText()}까지 컸어요${state.record ? ' · 새 기록!' : ''}`, W / 2, y + 196, 28);
-      text({ snake: '빨간 길이 보이면 옆으로 피해요', snakehead: '왕은 연달아 덮쳐요. 크게 돌아 피해요', crayfish: '돌 옆에서는 멀찍이 돌아가요', heron: '빨간 원에서 재빨리 벗어나요', weasel: '빨간 원이 착지할 자리예요', tiger: '돌진할 때 바위 뒤로 숨으면 기절해요' }[by], W / 2, y + 240, 26, '#9a3527');
-      if (got) menuOf(y + 296, w - 40); bigButton('KeyR', touch ? '다시 도전' : '다시 도전 (R)', W / 2, y + h - 100, 330);
+      text(HINT[WAY[by]], W / 2, y + 240, 26, '#9a3527');
+      if (got) menuOf(here, y + 296, w - 40); bigButton('KeyR', `${P().name}에서 다시`, W / 2, y + h - 100, 330);
     },
   },
   results: {
-    update(dt) { state.overT += dt; state.t += 0; if (state.overT > 0.8 && (pressed('Enter') || pressed('KeyR'))) { reset(); shots = []; scene = 'play'; } },
+    update(dt) { state.overT += dt; state.t += 0; if (state.overT > 0.8 && (pressed('Enter') || pressed('KeyR'))) { reset(); scene = 'play'; } },
     draw() {
       const t = state.overT, tall = H > W; openAir(['#f3a978', '#fde2a8'], '#fff0b0', true); hill(H * 0.78, '#8f4d3a', 24, 0.007, 4); const fx = tall ? W / 2 : W * 0.25, fy = H * (tall ? 0.38 : 0.6), fr = tall ? 130 : 160;
       for (const [a, r] of [[0.05, 60], [0.94, 72]]) ART.with(ctx, W * a, H * 0.84, r, false, 0, () => ART.prop('tree', { t, v: a }));
-      ART.with(ctx, fx, fy + Math.sin(t * 2) * 5, fr, false, 0, () => ART.frog({ t, journey: 2, belly: 0.75 + Math.sin(t * 3) * 0.12 })); multiplyPaper();
+      ART.with(ctx, fx, fy + Math.sin(t * 2) * 5, fr, false, 0, () => ART.frog({ t, journey: LAST, belly: 0.75 + Math.sin(t * 3) * 0.12 })); multiplyPaper();
       const cx = tall ? W / 2 : W * 0.68, w = tall ? W - 40 : Math.min(700, W * 0.6), y = tall ? H * 0.52 : 40, h = tall ? H * 0.46 : H - 80; card(cx - w / 2, y, w, h, '#fffbe9', 28, 5);
-      text('산의 왕을 삼켰다!', cx, y + 62, 48); text(`4cm 꼬마가 ${sizeText(2, 1)} 대왕 개구리가 됐어요`, cx, y + 118, 28); text(`여행 시간 ${clockText(state.t)} · 꿀꺽 ${state.score}번 · 최고 연속 ${state.topCombo}`, cx, y + 162, 26); if (state.record) text('새 기록!', cx, y + 204, 30, '#b0392b');
-      ctx.save(); ctx.translate(cx - W / 2, 0); menuOf(y + 254, w - 40); ctx.restore(); bigButton('Enter', '새 여행 떠나기', cx, y + h - 100, 340);
+      text('세계의 왕을 다 삼켰다!', cx, y + 62, 48); text(`4cm 꼬마가 ${sizeText(LAST, 1)} 대왕 개구리가 됐어요`, cx, y + 118, 28); text(`여행 시간 ${clockText(state.t)} · 꿀꺽 ${state.score}번 · 최고 연속 ${state.topCombo}`, cx, y + 162, 26); if (state.record) text('새 기록!', cx, y + 204, 30, '#b0392b');
+      ctx.save(); ctx.translate(cx - W / 2, 0); menuOf(state.eaten, y + 250, w - 40, h - 370); ctx.restore(); bigButton('Enter', '새 여행 떠나기', cx, y + h - 100, 340);
     },
   },
 };
 
 // ---- Loop -------------------------------------------------------------------------------------------
-function step() { if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); } scenes[scene].update(STEP); hit.clear(); if (scene !== 'play') shots = []; }
+function step() { if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); } scenes[scene].update(STEP); hit.clear(); }
 let last, acc = 0;
 function tick() { const now = clock.now(); acc += Math.min(now - last, 0.25); last = now; while (acc >= STEP) { step(); acc -= STEP; } ALPHA = acc / STEP; drawFrame(); }
 function drawFrame() { buttons = []; scenes[scene].draw(); }
