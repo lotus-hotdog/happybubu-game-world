@@ -15,8 +15,8 @@
 </head>
 <body>
 <canvas id="game" aria-label="개구리 대장정: 벌레를 먹고 커지며 세계 아홉 곳의 왕을 삼키는 여행 게임"></canvas>
-<script src="config.js"></script>
-<script src="art.js"></script>
+<script src="config.js?v=3ba958b"></script>
+<script src="art.js?v=3ba958b"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -433,7 +433,7 @@ function hunt(c, dt, f, d, away, eatable) {
     else { go(c, 0, 0, dt, 8); if (c.mt <= 0) set(c, 'roam', between(0.5, 1.3)); }
   }
 }
-function alarm(c, t, a) { set(c, 'warn', Math.max(t, tune.warn_least)); c.aim = a; sfx.warn(); }
+function alarm(c, t, a) { set(c, 'warn', Math.max(t, tune.warn_least)); c.mark = { x: state.frog.x, y: state.frog.y }; c.aim = a; sfx.warn(); }
 const deadly = c => c.hunter && !prey(c) && !c.held && !['rest', 'stun', 'hide', 'warn', 'roar', 'flee'].includes(c.mode) && WAY[c.kind] !== 'stab' && !(c.mode === 'leap' && c.air > 0.6) && c.born > 1;
 function catchFrog(c) { if (state.caught || state.won || state.here < tune.safe_time) return; state.caught = c; state.caughtT = 0; state.slow = 1; state.shake = 16; c.open = 1; sfx.lose(); events.push({ type: 'caught', by: c.kind, t: state.t }); }
 
@@ -740,7 +740,7 @@ function step() { if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
 let last, acc = 0;
 function tick() { const now = clock.now(); acc += Math.min(now - last, 0.25); last = now; while (acc >= STEP) { step(); acc -= STEP; } ALPHA = acc / STEP; drawFrame(); }
 function drawFrame() { buttons = []; scenes[scene].draw(); }
-function frame() { tick(); requestAnimationFrame(frame); }
+function frame() { requestAnimationFrame(frame); tick(); } // the next frame is asked for first, so one bad frame cannot stop the game
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 window.game = {
   get scene() { return scene; }, get state() { return state; },
