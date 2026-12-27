@@ -40,9 +40,9 @@ window.CONFIG = {
   roar_time: { value: 1.1, min: 0.2, max: 3, step: 0.1 }, // how long a roar holds it
 
   next_threat: { value: 4, min: 0, max: 60, step: 1 }, // when the first hunter appears in every later place
-  king_wake: { value: 22, min: 0, max: 120, step: 1 }, // seconds until the king comes looking for the frog
-  king_tired: { value: 1.5, min: 0.4, max: 4, step: 0.1 }, // how long a king is worn out after its strikes: the only time a tongue works on it
-  king_rage: { value: 0.13, min: 0, max: 0.3, step: 0.01 }, // how much shorter a king warns after each hit it takes
+  king_wake: { value: 30, min: 0, max: 120, step: 1 }, // seconds until the king comes looking for the frog
+  king_tired: { value: 2, min: 0.4, max: 4, step: 0.1 }, // how long a king is worn out after its strikes: the only time a tongue works on it
+  king_rage: { value: 0.07, min: 0, max: 0.3, step: 0.01 }, // how much shorter a king warns after each hit it takes
   warn_least: { value: 0.3, min: 0.1, max: 1, step: 0.05 }, // no strike warns for less than this many seconds
   big_every: { value: 7, min: 1, max: 40, step: 1 }, // once the hunters are food, seconds between bigger ones
   big_size: { value: 1.3, min: 1, max: 2, step: 0.05 }, // size of a bigger one, in frog radii
@@ -149,48 +149,48 @@ window.CONFIG = {
   snake_warn: { value: 0.61, min: 0.2, max: 2, step: 0.05 }, // 물뱀 warning
   snake_strike: { value: 580, min: 270, max: 1080, step: 10 }, // 물뱀 strike speed
   snakehead_sight: { value: 520, min: 143, max: 860, step: 10 }, // 가물치 sight
-  snakehead_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 가물치 warning
-  snakehead_strike: { value: 710, min: 330, max: 1320, step: 10 }, // 가물치 strike speed
+  snakehead_warn: { value: 0.74, min: 0.2, max: 2, step: 0.05 }, // 가물치 warning
+  snakehead_strike: { value: 670, min: 330, max: 1320, step: 10 }, // 가물치 strike speed
   crayfish_sight: { value: 230, min: 63, max: 380, step: 10 }, // 가재 sight
   crayfish_warn: { value: 0.41, min: 0.2, max: 2, step: 0.05 }, // 가재 warning
   crayfish_strike: { value: 510, min: 235, max: 940, step: 10 }, // 가재 strike speed
   heron_sight: { value: 520, min: 143, max: 860, step: 10 }, // 왜가리 sight
-  heron_warn: { value: 0.70, min: 0.2, max: 2, step: 0.05 }, // 왜가리 warning
+  heron_warn: { value: 0.78, min: 0.2, max: 2, step: 0.05 }, // 왜가리 warning
   weasel_sight: { value: 520, min: 143, max: 860, step: 10 }, // 족제비 sight
   weasel_warn: { value: 0.53, min: 0.2, max: 2, step: 0.05 }, // 족제비 warning
   tiger_sight: { value: 670, min: 186, max: 1120, step: 10 }, // 호랑이 sight
-  tiger_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 호랑이 warning
-  tiger_strike: { value: 930, min: 430, max: 1720, step: 10 }, // 호랑이 strike speed
+  tiger_warn: { value: 0.74, min: 0.2, max: 2, step: 0.05 }, // 호랑이 warning
+  tiger_strike: { value: 870, min: 430, max: 1720, step: 10 }, // 호랑이 strike speed
   hedgehog_sight: { value: 400, min: 110, max: 660, step: 10 }, // 고슴도치 sight
   hedgehog_warn: { value: 0.61, min: 0.2, max: 2, step: 0.05 }, // 고슴도치 warning
   hedgehog_strike: { value: 580, min: 270, max: 1080, step: 10 }, // 고슴도치 strike speed
   owl_sight: { value: 580, min: 160, max: 960, step: 10 }, // 수리부엉이 sight
-  owl_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 수리부엉이 warning
+  owl_warn: { value: 0.74, min: 0.2, max: 2, step: 0.05 }, // 수리부엉이 warning
   hyena_sight: { value: 460, min: 126, max: 760, step: 10 }, // 하이에나 sight
   hyena_warn: { value: 0.57, min: 0.2, max: 2, step: 0.05 }, // 하이에나 warning
   hyena_strike: { value: 630, min: 290, max: 1160, step: 10 }, // 하이에나 strike speed
   lion_sight: { value: 670, min: 186, max: 1120, step: 10 }, // 사자 sight
-  lion_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 사자 warning
-  lion_strike: { value: 890, min: 410, max: 1640, step: 10 }, // 사자 strike speed
+  lion_warn: { value: 0.74, min: 0.2, max: 2, step: 0.05 }, // 사자 warning
+  lion_strike: { value: 840, min: 410, max: 1640, step: 10 }, // 사자 strike speed
   moray_sight: { value: 250, min: 70, max: 420, step: 10 }, // 곰치 sight
   moray_warn: { value: 0.41, min: 0.2, max: 2, step: 0.05 }, // 곰치 warning
   moray_strike: { value: 560, min: 260, max: 1040, step: 10 }, // 곰치 strike speed
   shark_sight: { value: 580, min: 160, max: 960, step: 10 }, // 상어 sight
-  shark_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 상어 warning
-  shark_strike: { value: 820, min: 380, max: 1520, step: 10 }, // 상어 strike speed
+  shark_warn: { value: 0.74, min: 0.2, max: 2, step: 0.05 }, // 상어 warning
+  shark_strike: { value: 770, min: 380, max: 1520, step: 10 }, // 상어 strike speed
   scorpion_sight: { value: 240, min: 66, max: 400, step: 10 }, // 전갈 sight
   scorpion_warn: { value: 0.41, min: 0.2, max: 2, step: 0.05 }, // 전갈 warning
   scorpion_strike: { value: 520, min: 240, max: 960, step: 10 }, // 전갈 strike speed
   eagle_sight: { value: 620, min: 173, max: 1040, step: 10 }, // 검독수리 sight
-  eagle_warn: { value: 0.61, min: 0.2, max: 2, step: 0.05 }, // 검독수리 warning
+  eagle_warn: { value: 0.68, min: 0.2, max: 2, step: 0.05 }, // 검독수리 warning
   toucan_sight: { value: 500, min: 140, max: 840, step: 10 }, // 큰부리새 sight
   toucan_warn: { value: 0.57, min: 0.2, max: 2, step: 0.05 }, // 큰부리새 warning
   caiman_sight: { value: 540, min: 150, max: 900, step: 10 }, // 카이만 sight
-  caiman_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 카이만 warning
-  caiman_strike: { value: 800, min: 370, max: 1480, step: 10 }, // 카이만 strike speed
+  caiman_warn: { value: 0.74, min: 0.2, max: 2, step: 0.05 }, // 카이만 warning
+  caiman_strike: { value: 750, min: 370, max: 1480, step: 10 }, // 카이만 strike speed
   seal_sight: { value: 440, min: 123, max: 740, step: 10 }, // 얼룩무늬물범 sight
   seal_warn: { value: 0.57, min: 0.2, max: 2, step: 0.05 }, // 얼룩무늬물범 warning
   seal_strike: { value: 650, min: 300, max: 1200, step: 10 }, // 얼룩무늬물범 strike speed
   orca_sight: { value: 620, min: 173, max: 1040, step: 10 }, // 범고래 sight
-  orca_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 범고래 warning
+  orca_warn: { value: 0.74, min: 0.2, max: 2, step: 0.05 }, // 범고래 warning
 };
