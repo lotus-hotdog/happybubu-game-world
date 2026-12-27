@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: 무서우면 눈앞이 좁아지는 규칙이 초보 운전과 주차를 재미있게 만드는가? -->
+<!-- Date: 2026-12-27 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>소사 초보운전</title>
+<meta name="description" content="장롱면허 칠 년, 할머니의 노란 차로 소사구의 실제 길을 달리고 세우는 도트 운전 이야기">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%231c2342' d='M4 3h8v2h2v3h1v5h-2v1h-3v-1H6v1H3v-1H1V8h1V5h2z'/%3E%3Cpath fill='%23ffcf33' d='M5 4h6v1H5zM2 8h12v4H2z'/%3E%3Cpath fill='%2334507a' d='M4 5h8v3H4z'/%3E%3Cpath fill='%23fff6df' d='M3 9h2v2H3zM11 9h2v2h-2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="title">
+<canvas id="game" aria-label="위에서 비스듬히 내려다본 소사구 길"></canvas>
+<p id="load">동네를 불러오는 중…</p>
+
+<div id="hud" hidden>
+  <div class="box" id="task"><b id="goal"></b><span id="dist"></span></div>
+  <div class="box" id="heart"><svg viewBox="0 0 13 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c2342" d="M2 0h3v1h3V0h3v1h1v1h1v4h-1v1h-1v1h-1v1H9v1H8v1H5v-1H4V9H3V8H2V7H1V6H0V2h1V1h1z"/><path fill="#d9362f" d="M2 1h3v1h1v1h1V2h1V1h3v1h1v4h-1v1h-1v1H9v1H8v1H5V9H4V8H3V7H2V6H1V2h1z"/><path fill="#ff9a8c" d="M3 2h2v1H3v2H2V3h1z"/></svg><span>두근</span><i><u id="heartbar"></u></i></div>
+  <div class="box" id="speed"><b id="kmh">0</b><small>km/h</small><em id="lim">30</em></div>
+  <div class="box" id="call" hidden><canvas id="callf" width="96" height="96"></canvas><p><b id="calln"></b><span id="callt"></span></p></div>
+  <p id="hint" hidden></p>
+  <p id="flash" role="status" hidden></p>
+  <p id="stamp" hidden></p>
+</div>
+
+<div id="pads" class="pads" hidden>
+  <button id="wheel" aria-label="핸들"><span id="wheelin"><svg viewBox="0 0 40 40" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c2342" fill-rule="evenodd" d="M14 0h12v2h5v2h3v3h2v3h2v4h2v12h-2v4h-2v3h-2v3h-3v2h-5v2H14v-2H9v-2H6v-3H4v-3H2v-4H0V14h2v-4h2V7h2V4h3V2h5zM15 7v2h-4v2H9v4h22v-4h-2V9h-4V7zM8 20v5h2v4h3v2h3V21h-3v-1zM32 20h-5v1h-3v10h3v-2h3v-4h2z"/><path fill="#fff6df" d="M17 17h6v6h-6z"/><path fill="#ff6fae" d="M18 1h4v4h-4z"/></svg></span></button>
+  <div id="mid">
+    <button id="left" class="sig" aria-label="왼쪽 깜빡이"><svg viewBox="0 0 12 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 0h1v3h6v5H6v3H5v-1H4V9H3V8H2V7H1V6H0V5h1V4h1V3h1V2h1V1h1z"/></svg></button>
+    <button id="gear" aria-label="기어 바꾸기"><b></b><span id="gearl">전진</span></button>
+    <button id="right" class="sig" aria-label="오른쪽 깜빡이"><svg viewBox="0 0 12 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 0H6v3H0v5h6v3h1v-1h1V9h1V8h1V7h1V6h1V5h-1V4h-1V3H9V2H8V1H7z"/></svg></button>
+    <button id="breath" aria-label="심호흡"><svg viewBox="0 0 14 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 0h3v1h1v3h-1v1H0V4h9V2H8V1H7zM0 6h12v1h1v3h-1v1h-3v-1h2V8H0z"/></svg><span>숨</span></button>
+  </div>
+  <div id="pedals">
+    <button id="brk" aria-label="브레이크"><svg viewBox="0 0 20 14" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h16v1h1v1h1v10h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/><path fill="#fff6df" d="M4 3h2v8H4zM9 3h2v8H9zM14 3h2v8h-2z"/></svg><span>브레이크</span></button>
+    <button id="gas" aria-label="가속"><svg viewBox="0 0 14 20" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h8v1h1v1h1v15h1v3H0v-3h1V2h1V1h1z"/><path fill="#fff6df" d="M4 3h6v2H4zM4 7h6v2H4zM4 11h6v2H4z"/></svg><span>가속</span></button>
+  </div>
+</div>
+<div id="tools"><button id="snd" aria-label="소리 끄기"><svg viewBox="0 0 13 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 0h2v11H5v-1H4V9H3V8H0V3h3V2h1V1h1z"/><path class="wave" d="M9 3h1v5H9zM11 1h1v9h-1z"/></svg></button><button id="pau" aria-label="멈춤" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h3v11H1zM7 0h3v11H7z"/></svg></button></div>
+
+<section id="title">
+  <canvas id="logo" role="img" aria-label="소사 초보운전"></canvas>
+  <p class="lead">할머니의 노란 차로 달리는 진짜 소사구.<br>무서우면 앞이 좁아지고, 숨을 고르면 다시 열려요.</p>
+  <div class="row"><button class="btn big" id="cont" hidden></button><button class="btn" id="go">시동 걸기</button></div>
+  <div id="chapbox" hidden><b>장 고르기</b><div id="chaps"></div></div>
+  <p class="keys"><kbd>←</kbd><kbd>→</kbd> 핸들 <kbd>↑</kbd> 가속 <kbd>↓</kbd> 브레이크 <kbd>R</kbd> 후진<br><kbd>Q</kbd><kbd>E</kbd> 깜빡이 <kbd>Space</kbd> 심호흡 <kbd>P</kbd> 멈춤 <kbd>M</kbd> 소리</p>
+  <p class="fine">길 모양과 이름, 건물 윤곽은 실제 지도, 신호와 차선과 주차장은 지어냈어요. 길 안내로 쓰지 마세요.<br>지도 자료 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 기여자</a> (ODbL)</p>
+</section>
+
+<section id="talk" hidden>
+  <div id="talkpic" class="pic"></div><p id="place"></p><button id="skipall" class="btn small">건너뛰기</button>
+  <div id="choices" hidden></div>
+  <div id="line" class="box"><canvas id="face" width="96" height="96"></canvas><div><b id="who"></b><p id="text"></p></div><i id="more" aria-hidden="true"></i></div>
+</section>
+
+<section id="pause" class="sheet box" hidden><h2>잠깐 멈춤</h2><p>비상등을 켜고 쉬는 중이에요.</p><button class="btn big" id="resume">이어서 가기</button><button class="btn" id="redo">가까운 곳부터 다시</button><button class="btn" id="quit">처음 화면</button></section>
+<section id="over" class="sheet box" hidden><h2 id="overh"></h2><p id="overp"></p><button class="btn big" id="retry">가까운 곳부터 다시</button><button class="btn" id="skip" hidden>도 선생에게 맡기기</button></section>
+<section id="results" class="sheet box" hidden><canvas id="resitem" width="96" height="96"></canvas><h2 id="resh"></h2><p id="resp"></p><p id="resn"></p><button class="btn big" id="next">다음 장으로</button><button class="btn" id="toTitle">처음 화면</button></section>
+<section id="ending" hidden><div id="endpic" class="pic"></div><div class="sheet box"><p id="endsub"></p><h2 id="endh"></h2><p id="endp"></p><p id="endtip"></p><button class="btn big" id="endAgain">마지막 장 다시 하기</button><button class="btn" id="endTitle">처음 화면</button></div></section>
+<div id="figs" hidden></div>
+
+<script src="config.js"></script>
+<script src="world.js"></script>
+<script src="assets/images.js"></script>
+<script src="art.js"></script>
+<script src="map.js"></script>
+<script src="story.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
