@@ -29,6 +29,13 @@
   header.in { padding-top: clamp(40px, 8vw, 84px); padding-bottom: clamp(28px, 5vw, 52px); }
   h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 4.5rem); font-weight: 900; line-height: 1.1; letter-spacing: -.03em; }
   header p { margin: 14px 0 0; font-size: 1.15rem; max-width: 34em; }
+  .wait { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px clamp(16px, 2.4vw, 28px); align-items: center; margin-bottom: clamp(24px, 4vw, 40px); padding: clamp(16px, 2.4vw, 26px); background: #ffe27a; border: 4px solid var(--ink); border-radius: 18px; }
+  .wait h2 { font-size: clamp(1.35rem, 2.6vw, 1.8rem); }
+  .wait p { margin: 0 0 8px; } .wait p:last-child { margin: 0; }
+  .wait figure { margin: 0; }
+  .wait img { display: block; width: 100%; height: auto; border: 3px solid var(--ink); border-radius: 12px; }
+  .wait figcaption { margin-top: 8px; font-size: 1rem; line-height: 1.4; } .wait figcaption b { display: block; font-weight: 900; }
+  footer a { color: inherit; font-weight: 800; }
   .tabs { position: sticky; top: 0; z-index: 10; height: var(--tabs); background: #fff; border-bottom: 3px solid var(--ink); }
   .tabs .in { position: relative; display: flex; align-items: center; gap: var(--gap, 6px); height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .tabs .in::-webkit-scrollbar { display: none; }
@@ -72,18 +79,23 @@
   .lantern { --bg: #12143a; --fg: #f4e3c1; --edge: #c98a3c; --btn: #f0a347; --btnfg: #12143a; }
   footer.in { padding-top: 32px; padding-bottom: 56px; }
   footer p { margin: 0; max-width: 44em; }
-  @media (max-width: 760px) { /* the first game's button fits on a phone's first screen */
+  @media (max-width: 760px) { /* tight, so the first game still shows under the notice */
     :root { --tabs: 3.125rem; }
     header.in { padding-top: 30px; padding-bottom: 18px; } header p { margin-top: 8px; }
     .tabs a { padding-top: 5px; padding-bottom: 5px; }
     .game { padding: 22px 0; } .row { gap: 16px; } h2 { margin-bottom: 3px; } .game p { margin-bottom: 8px; line-height: 1.5; } .play { margin-top: 2px; padding-top: 10px; padding-bottom: 10px; }
     .short header.in { padding-top: 18px; padding-bottom: 12px; } .short .shot { aspect-ratio: 2.4; }
   }
+  @media (max-width: 760px) {
+    .wait { grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 16px; padding: 14px; } .wait .say { grid-column: 1 / -1; }
+    .wait h2 { font-size: 1.25rem; } .wait p { margin-bottom: 4px; font-size: 1rem; line-height: 1.5; } .wait figcaption { margin-top: 5px; font-size: .9rem; }
+  }
   @media (max-width: 760px) { .tabs a:first-child { margin-left: -8px; } .row { grid-template-columns: 1fr; } .play { display: block; text-align: center; } }
   @media (max-height: 500px) and (orientation: landscape) { /* a phone held sideways: one line on top, picture and words side by side */
     :root { --tabs: 2.75rem; }
     header.in, .short header.in { display: flex; align-items: baseline; gap: 14px; min-width: 0; padding-top: 8px; padding-bottom: 6px; } h1 { flex: none; font-size: 1.35rem; } header p { margin: 0; min-width: 0; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .in { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+    .wait { grid-template-columns: 1.6fr 1fr 1fr; gap: 12px; margin-bottom: 10px; padding: 10px 12px; border-width: 3px; } .wait .say { grid-column: auto; } .wait h2 { font-size: 1.1rem; } .wait p { margin-bottom: 3px; font-size: .9rem; line-height: 1.4; } .wait figcaption { margin-top: 4px; font-size: .85rem; }
     .tabs a { padding-top: 3px; padding-bottom: 3px; font-size: .95rem; } .tabs a:first-child { margin-left: -8px; }
     .game { padding: 14px 0; overflow-x: clip; } .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; } .row > * { min-width: 0; }
     .shot, .short .shot { aspect-ratio: 16 / 9; max-height: calc(100dvh - var(--tabs) - 28px); width: 100%; border-width: 3px; border-radius: 14px; }
@@ -102,6 +114,15 @@
   <h1>해피부부의 게임월드</h1>
   <p>설치 없이 모바일·PC에서 바로 할 수 있어요.</p>
 </header>
+<section class="in" id="wait" aria-labelledby="wait-title"><div class="wait">
+  <div class="say">
+    <h2 id="wait-title">이런 화면이 나와도 당황하지 마세요!</h2>
+    <p>여럿이 하는 온라인 게임은 한동안 아무도 안 하면 서버가 쉬어요. 고장이 아니라 서버가 다시 켜지는 중이에요.</p>
+    <p><b>새로고침하면서 1~2분 기다리면 게임이 열려요.</b></p>
+  </div>
+  <figure><img src="img/wait-502.webp" width="448" height="280" alt="흰 바탕에 502 Bad Gateway라고 적힌 화면"><figcaption><b>502 화면</b> 잠시 뒤 새로고침하세요</figcaption></figure>
+  <figure><img src="img/wait-waking.webp" width="448" height="280" alt="검은 바탕에 SERVICE WAKING UP이라고 적힌 화면"><figcaption><b>서버 켜지는 화면</b> 거의 다 됐어요</figcaption></figure>
+</div></section>
 <nav class="tabs" aria-label="게임 목록"><div class="in">
   <a class="kkang" href="#kkang">온라인 깡고</a>
   <a class="haenyeo" href="#haenyeo">숨비소리</a>
@@ -196,7 +217,7 @@
     <div><h2>세 개의 등불</h2><p>등불을 들고 몰려오는 괴물 떼를 막으며 새벽까지 버텨요. 가까이 모이면 빛이 합쳐져 더 강해져요.</p><p class="who">온라인 1~3명 · 순위표</p><a class="play" href="https://three-lanterns.onrender.com" aria-label="세 개의 등불 하기">게임 하기</a></div>
   </div></section>
 </main>
-<footer class="in"><p>온라인 게임은 한동안 아무도 안 하면 서버가 쉬어요. 처음 열 때 1분쯤 걸릴 수 있으니 잠시만 기다려 주세요.</p></footer>
+<footer class="in"><p>게임 대신 502 화면이 나오나요? <a href="#wait">맨 위 안내 보기</a></p></footer>
 <script>
 (() => {
   const nav = document.querySelector('.tabs'), strip = nav.firstElementChild, tabs = [...strip.children];
