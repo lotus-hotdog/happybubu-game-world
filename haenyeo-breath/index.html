@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: 발차기를 아끼고 물살을 타는 것만으로 한 숨의 욕심 싸움이 재미있는가? -->
+<!-- Date: 2026-12-27 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>숨비소리</title>
+<meta name="description" content="숨 한 번에 바다 밑까지. 발차기를 아끼고 물살을 타며 망사리를 채우는 해녀 게임">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2312374a' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23e8743b' stroke='%23efe3c8' stroke-width='2' d='M5 19l3-9 8-4 9 4 3 9-7 6H10z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="바닷속 놀이 화면"></canvas>
+<div class="tools">
+  <button class="tool cut" id="snd" aria-label="소리 끄기"></button>
+  <button class="tool cut" id="pau" aria-label="멈춤" hidden></button>
+</div>
+<button class="cut" id="drop" hidden></button>
+<section class="sheet cut" id="title">
+  <canvas id="name" role="img" aria-label="숨비소리"></canvas>
+  <p>숨 한 번에 바다 밑까지. 욕심은 숨만큼만.</p>
+  <ul class="how">
+    <li><canvas data-how="kick"></canvas><span>갈 쪽을 꾹 눌렀다 떼면 발차기.<br>찰 때마다 숨이 닳아요.</span></li>
+    <li><canvas data-how="ride"></canvas><span>줄무늬 물살은 공짜.<br>가만히 있으면 실어 줘요.</span></li>
+    <li><canvas data-how="home"></canvas><span>숨이 다하기 전에 올라와<br>몫을 채우세요.</span></li>
+  </ul>
+  <button class="big cut" id="go">물질 시작</button>
+  <p class="keys">키보드: 방향키로 조준, 스페이스를 눌렀다 떼기 · P 멈춤 · M 소리</p>
+</section>
+<section class="sheet cut" id="pause" hidden><h2>잠깐 쉬어요</h2><p>숨도 물때도 멈춰 있어요.</p><button class="big cut" id="resume">이어 하기</button><button class="big cut" id="again">처음부터</button></section>
+<section class="sheet cut" id="end" hidden><h2 id="endh"></h2><p id="endp"></p><div class="rank"><b id="rank"></b><span id="best"></span></div><table><tbody id="rows"></tbody></table><button class="big cut" id="retry">다시 물질하기</button></section>
+<script src="config.js"></script>
+<script src="levels.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

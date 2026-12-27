@@ -1,0 +1,38 @@
+# Where each file in assets/ came from. Everything not listed here is drawn or played by the
+# game's own code while it runs. The raw pictures and prompts are kept in evidence/art/ (not shipped).
+- path: assets/diver-glide.webp
+  origin: ai
+  tool: "Gemini API image generation, then trimmed and recoloured by evidence/art/post.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-27
+  ships: true
+- path: assets/diver-gather.webp
+  origin: ai
+  tool: "Gemini API image generation, then trimmed and recoloured by evidence/art/post.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-27
+  ships: true
+- path: assets/jelly.webp
+  origin: ai
+  tool: "Gemini API image generation, then trimmed and recoloured by evidence/art/post.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-27
+  ships: true
+- path: assets/moray.webp
+  origin: ai
+  tool: "Gemini API image generation, then trimmed and recoloured by evidence/art/post.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-27
+  ships: true
+- path: assets/rock.webp
+  origin: ai
+  tool: "Gemini API image generation, then trimmed and recoloured by evidence/art/post.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-27
+  ships: true
+- path: assets/ridge.webp
+  origin: ai
+  tool: "Gemini API image generation, then trimmed and recoloured by evidence/art/post.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-27
+  ships: true
