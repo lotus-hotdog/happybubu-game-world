@@ -11,34 +11,42 @@ window.CONFIG = {
   frog_r: { value: 22, min: 14, max: 34, step: 1 }, // radius on entering a region
   frog_speed: { value: 255, min: 120, max: 420, step: 5 }, // units per second at that radius
   speed_growth: { value: 0.55, min: 0, max: 1, step: 0.05 }, // how much of the growth turns into speed (a power)
-  growth: { value: 0.44, min: 0.1, max: 1.2, step: 0.02 }, // share of a meal that becomes body
+  growth: { value: 0.3, min: 0.1, max: 1.2, step: 0.02 }, // share of a meal that becomes body
   eat_ratio: { value: 0.9, min: 0.6, max: 1.1, step: 0.02 }, // it can be eaten when its radius is under this share of the frog
   tongue_reach: { value: 6.2, min: 3, max: 10, step: 0.1 }, // reach, in frog radii
   tongue_speed: { value: 62, min: 20, max: 120, step: 1 }, // tip speed, in frog radii per second
   tongue_wide: { value: 0.55, min: 0.1, max: 1.2, step: 0.05 }, // how wide the tip catches, in frog radii
-  auto_range: { value: 0.72, min: 0.3, max: 1, step: 0.02 }, // the tongue fires by itself at a meal this near, as a share of its reach
+  auto_range: { value: 0.55, min: 0.3, max: 1, step: 0.02 }, // the tongue fires by itself at a meal this near, as a share of its reach
   king_rest: { value: 0.55, min: 0, max: 2, step: 0.05 }, // seconds between two hits on a king
   frog_grip: { value: 13, min: 1, max: 25, step: 0.5 }, // how fast the frog reaches the speed it is steered to
   sea_grip: { value: 5, min: 1, max: 25, step: 0.5 }, // the same, swimming in the coral sea
   ice_grip: { value: 2.8, min: 1, max: 25, step: 0.1 }, // the same, sliding on ice
-  tongue_rest: { value: 0.16, min: 0, max: 0.6, step: 0.01 }, // seconds between two shots
+  tongue_rest: { value: 0.28, min: 0, max: 0.6, step: 0.01 }, // seconds between two shots
   combo_time: { value: 1.8, min: 0.5, max: 5, step: 0.1 }, // seconds before a streak ends
   zoom: { value: 1.55, min: 0.8, max: 2.5, step: 0.05 }, // camera zoom on entering a region
   zoom_out: { value: 0.7, min: 0, max: 1, step: 0.05 }, // how much of the growth the camera backs away from (a power)
-  crowd: { value: 1, min: 0.3, max: 2.5, step: 0.1 }, // how many bugs are about, times each place's own count
-  safe_time: { value: 2.5, min: 0, max: 8, step: 0.5 }, // seconds nothing can catch the frog after arriving
+  crowd: { value: 0.9, min: 0.3, max: 2.5, step: 0.1 }, // how many bugs are about, times each place's own count
+  safe_time: { value: 2, min: 0, max: 8, step: 0.5 }, // seconds nothing can catch the frog after arriving
 
   // The threat. Times in seconds, distances in world units.
-  first_threat: { value: 20, min: 0, max: 60, step: 1 }, // when the first hunter appears in the pond
-  threat_every: { value: 32, min: 5, max: 90, step: 1 }, // seconds until one more hunter joins
-  threat_ramp: { value: 0.05, min: 0, max: 0.5, step: 0.01 }, // how much faster every hunter is in each later region
+  first_threat: { value: 8, min: 0, max: 60, step: 1 }, // when the first hunter appears in the pond
+  threat_every: { value: 15, min: 5, max: 90, step: 1 }, // seconds until one more hunter joins
+  threat_ramp: { value: 0.07, min: 0, max: 0.5, step: 0.01 }, // how much faster every hunter is in each later region
   boss_hits: { value: 3, min: 1, max: 8, step: 1 }, // tongue hits to swallow a king
-  flee_share: { value: 0.7, min: 0.3, max: 1, step: 0.05 }, // top speed of a scared hunter, as a share of the frog
+  flee_share: { value: 0.8, min: 0.3, max: 1, step: 0.05 }, // top speed of a scared hunter, as a share of the frog
   stun_time: { value: 1.6, min: 0.3, max: 4, step: 0.1 }, // dizzy after running into a rock
   current: { value: 95, min: 0, max: 260, step: 5 }, // push of the river
   roar_slow: { value: 0.5, min: 0.2, max: 1, step: 0.05 }, // frog speed left while a roar holds it
   roar_time: { value: 1.1, min: 0.2, max: 3, step: 0.1 }, // how long a roar holds it
 
+  next_threat: { value: 4, min: 0, max: 60, step: 1 }, // when the first hunter appears in every later place
+  king_wake: { value: 22, min: 0, max: 120, step: 1 }, // seconds until the king comes looking for the frog
+  king_tired: { value: 1.5, min: 0.4, max: 4, step: 0.1 }, // how long a king is worn out after its strikes: the only time a tongue works on it
+  king_rage: { value: 0.13, min: 0, max: 0.3, step: 0.01 }, // how much shorter a king warns after each hit it takes
+  warn_least: { value: 0.3, min: 0.1, max: 1, step: 0.05 }, // no strike warns for less than this many seconds
+  big_every: { value: 7, min: 1, max: 40, step: 1 }, // once the hunters are food, seconds between bigger ones
+  big_size: { value: 1.3, min: 1, max: 2, step: 0.05 }, // size of a bigger one, in frog radii
+  big_many: { value: 2, min: 0, max: 6, step: 1 }, // how many bigger ones at once
   bush_sight: { value: 0.35, min: 0.05, max: 1, step: 0.05 }, // how much of its sight a hunter keeps when the frog is in tall grass
   wind_push: { value: 150, min: 0, max: 400, step: 10 }, // push of a sandstorm
   wind_every: { value: 13, min: 5, max: 40, step: 1 }, // seconds from one sandstorm to the next
@@ -137,52 +145,52 @@ window.CONFIG = {
   orca_r: { value: 70, min: 35, max: 140, step: 1 }, // 범고래 radius
   orca_speed: { value: 140, min: 46, max: 420, step: 5 }, // 범고래 speed
   // Each hunter: how far it sees, how long it warns, how fast it strikes.
-  snake_sight: { value: 330, min: 110, max: 660, step: 10 }, // 물뱀 sight
-  snake_warn: { value: 0.75, min: 0.2, max: 2, step: 0.05 }, // 물뱀 warning
-  snake_strike: { value: 540, min: 270, max: 1080, step: 10 }, // 물뱀 strike speed
-  snakehead_sight: { value: 430, min: 143, max: 860, step: 10 }, // 가물치 sight
-  snakehead_warn: { value: 0.8, min: 0.2, max: 2, step: 0.05 }, // 가물치 warning
-  snakehead_strike: { value: 660, min: 330, max: 1320, step: 10 }, // 가물치 strike speed
-  crayfish_sight: { value: 190, min: 63, max: 380, step: 10 }, // 가재 sight
-  crayfish_warn: { value: 0.5, min: 0.2, max: 2, step: 0.05 }, // 가재 warning
-  crayfish_strike: { value: 470, min: 235, max: 940, step: 10 }, // 가재 strike speed
-  heron_sight: { value: 430, min: 143, max: 860, step: 10 }, // 왜가리 sight
-  heron_warn: { value: 0.85, min: 0.2, max: 2, step: 0.05 }, // 왜가리 warning
-  weasel_sight: { value: 430, min: 143, max: 860, step: 10 }, // 족제비 sight
-  weasel_warn: { value: 0.65, min: 0.2, max: 2, step: 0.05 }, // 족제비 warning
-  tiger_sight: { value: 560, min: 186, max: 1120, step: 10 }, // 호랑이 sight
-  tiger_warn: { value: 0.8, min: 0.2, max: 2, step: 0.05 }, // 호랑이 warning
-  tiger_strike: { value: 860, min: 430, max: 1720, step: 10 }, // 호랑이 strike speed
-  hedgehog_sight: { value: 330, min: 110, max: 660, step: 10 }, // 고슴도치 sight
-  hedgehog_warn: { value: 0.75, min: 0.2, max: 2, step: 0.05 }, // 고슴도치 warning
-  hedgehog_strike: { value: 540, min: 270, max: 1080, step: 10 }, // 고슴도치 strike speed
-  owl_sight: { value: 480, min: 160, max: 960, step: 10 }, // 수리부엉이 sight
-  owl_warn: { value: 0.8, min: 0.2, max: 2, step: 0.05 }, // 수리부엉이 warning
-  hyena_sight: { value: 380, min: 126, max: 760, step: 10 }, // 하이에나 sight
-  hyena_warn: { value: 0.7, min: 0.2, max: 2, step: 0.05 }, // 하이에나 warning
-  hyena_strike: { value: 580, min: 290, max: 1160, step: 10 }, // 하이에나 strike speed
-  lion_sight: { value: 560, min: 186, max: 1120, step: 10 }, // 사자 sight
-  lion_warn: { value: 0.8, min: 0.2, max: 2, step: 0.05 }, // 사자 warning
-  lion_strike: { value: 820, min: 410, max: 1640, step: 10 }, // 사자 strike speed
-  moray_sight: { value: 210, min: 70, max: 420, step: 10 }, // 곰치 sight
-  moray_warn: { value: 0.5, min: 0.2, max: 2, step: 0.05 }, // 곰치 warning
-  moray_strike: { value: 520, min: 260, max: 1040, step: 10 }, // 곰치 strike speed
-  shark_sight: { value: 480, min: 160, max: 960, step: 10 }, // 상어 sight
-  shark_warn: { value: 0.8, min: 0.2, max: 2, step: 0.05 }, // 상어 warning
-  shark_strike: { value: 760, min: 380, max: 1520, step: 10 }, // 상어 strike speed
-  scorpion_sight: { value: 200, min: 66, max: 400, step: 10 }, // 전갈 sight
-  scorpion_warn: { value: 0.5, min: 0.2, max: 2, step: 0.05 }, // 전갈 warning
-  scorpion_strike: { value: 480, min: 240, max: 960, step: 10 }, // 전갈 strike speed
-  eagle_sight: { value: 520, min: 173, max: 1040, step: 10 }, // 검독수리 sight
-  eagle_warn: { value: 0.75, min: 0.2, max: 2, step: 0.05 }, // 검독수리 warning
-  toucan_sight: { value: 420, min: 140, max: 840, step: 10 }, // 큰부리새 sight
-  toucan_warn: { value: 0.7, min: 0.2, max: 2, step: 0.05 }, // 큰부리새 warning
-  caiman_sight: { value: 450, min: 150, max: 900, step: 10 }, // 카이만 sight
-  caiman_warn: { value: 0.8, min: 0.2, max: 2, step: 0.05 }, // 카이만 warning
-  caiman_strike: { value: 740, min: 370, max: 1480, step: 10 }, // 카이만 strike speed
-  seal_sight: { value: 370, min: 123, max: 740, step: 10 }, // 얼룩무늬물범 sight
-  seal_warn: { value: 0.7, min: 0.2, max: 2, step: 0.05 }, // 얼룩무늬물범 warning
-  seal_strike: { value: 600, min: 300, max: 1200, step: 10 }, // 얼룩무늬물범 strike speed
-  orca_sight: { value: 520, min: 173, max: 1040, step: 10 }, // 범고래 sight
-  orca_warn: { value: 0.8, min: 0.2, max: 2, step: 0.05 }, // 범고래 warning
+  snake_sight: { value: 400, min: 110, max: 660, step: 10 }, // 물뱀 sight
+  snake_warn: { value: 0.61, min: 0.2, max: 2, step: 0.05 }, // 물뱀 warning
+  snake_strike: { value: 580, min: 270, max: 1080, step: 10 }, // 물뱀 strike speed
+  snakehead_sight: { value: 520, min: 143, max: 860, step: 10 }, // 가물치 sight
+  snakehead_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 가물치 warning
+  snakehead_strike: { value: 710, min: 330, max: 1320, step: 10 }, // 가물치 strike speed
+  crayfish_sight: { value: 230, min: 63, max: 380, step: 10 }, // 가재 sight
+  crayfish_warn: { value: 0.41, min: 0.2, max: 2, step: 0.05 }, // 가재 warning
+  crayfish_strike: { value: 510, min: 235, max: 940, step: 10 }, // 가재 strike speed
+  heron_sight: { value: 520, min: 143, max: 860, step: 10 }, // 왜가리 sight
+  heron_warn: { value: 0.70, min: 0.2, max: 2, step: 0.05 }, // 왜가리 warning
+  weasel_sight: { value: 520, min: 143, max: 860, step: 10 }, // 족제비 sight
+  weasel_warn: { value: 0.53, min: 0.2, max: 2, step: 0.05 }, // 족제비 warning
+  tiger_sight: { value: 670, min: 186, max: 1120, step: 10 }, // 호랑이 sight
+  tiger_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 호랑이 warning
+  tiger_strike: { value: 930, min: 430, max: 1720, step: 10 }, // 호랑이 strike speed
+  hedgehog_sight: { value: 400, min: 110, max: 660, step: 10 }, // 고슴도치 sight
+  hedgehog_warn: { value: 0.61, min: 0.2, max: 2, step: 0.05 }, // 고슴도치 warning
+  hedgehog_strike: { value: 580, min: 270, max: 1080, step: 10 }, // 고슴도치 strike speed
+  owl_sight: { value: 580, min: 160, max: 960, step: 10 }, // 수리부엉이 sight
+  owl_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 수리부엉이 warning
+  hyena_sight: { value: 460, min: 126, max: 760, step: 10 }, // 하이에나 sight
+  hyena_warn: { value: 0.57, min: 0.2, max: 2, step: 0.05 }, // 하이에나 warning
+  hyena_strike: { value: 630, min: 290, max: 1160, step: 10 }, // 하이에나 strike speed
+  lion_sight: { value: 670, min: 186, max: 1120, step: 10 }, // 사자 sight
+  lion_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 사자 warning
+  lion_strike: { value: 890, min: 410, max: 1640, step: 10 }, // 사자 strike speed
+  moray_sight: { value: 250, min: 70, max: 420, step: 10 }, // 곰치 sight
+  moray_warn: { value: 0.41, min: 0.2, max: 2, step: 0.05 }, // 곰치 warning
+  moray_strike: { value: 560, min: 260, max: 1040, step: 10 }, // 곰치 strike speed
+  shark_sight: { value: 580, min: 160, max: 960, step: 10 }, // 상어 sight
+  shark_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 상어 warning
+  shark_strike: { value: 820, min: 380, max: 1520, step: 10 }, // 상어 strike speed
+  scorpion_sight: { value: 240, min: 66, max: 400, step: 10 }, // 전갈 sight
+  scorpion_warn: { value: 0.41, min: 0.2, max: 2, step: 0.05 }, // 전갈 warning
+  scorpion_strike: { value: 520, min: 240, max: 960, step: 10 }, // 전갈 strike speed
+  eagle_sight: { value: 620, min: 173, max: 1040, step: 10 }, // 검독수리 sight
+  eagle_warn: { value: 0.61, min: 0.2, max: 2, step: 0.05 }, // 검독수리 warning
+  toucan_sight: { value: 500, min: 140, max: 840, step: 10 }, // 큰부리새 sight
+  toucan_warn: { value: 0.57, min: 0.2, max: 2, step: 0.05 }, // 큰부리새 warning
+  caiman_sight: { value: 540, min: 150, max: 900, step: 10 }, // 카이만 sight
+  caiman_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 카이만 warning
+  caiman_strike: { value: 800, min: 370, max: 1480, step: 10 }, // 카이만 strike speed
+  seal_sight: { value: 440, min: 123, max: 740, step: 10 }, // 얼룩무늬물범 sight
+  seal_warn: { value: 0.57, min: 0.2, max: 2, step: 0.05 }, // 얼룩무늬물범 warning
+  seal_strike: { value: 650, min: 300, max: 1200, step: 10 }, // 얼룩무늬물범 strike speed
+  orca_sight: { value: 620, min: 173, max: 1040, step: 10 }, // 범고래 sight
+  orca_warn: { value: 0.66, min: 0.2, max: 2, step: 0.05 }, // 범고래 warning
 };

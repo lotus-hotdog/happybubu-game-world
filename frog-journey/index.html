@@ -161,23 +161,23 @@ const SLIM = { tree: 0.5, fir: 0.5, acacia: 0.4, kapok: 0.65, cactus: 0.45, baob
 const FLAT = new Set(['lily', 'leaf', 'starfish', 'moss', 'snow', 'pebble']);
 const COOL = ['#94a3a0', '#c3d0c6'];
 const PLACES = [
-  { name: '연못', country: '한국', map: [128, 36.5], w: 2500, h: 1800, bugs: { gnat: 13, beetle: 8, dragonfly: 6 }, hunter: 'snake', hunters: 3, king: 'snakehead', cm: [4, 12], base: '#a9d8b4', spots: ['#7fc4a4', '#c6e49a', '#8ccfc0', '#dff0b4'], land: '#a8c765', landSpots: ['#8bb352', '#c4d97c', '#dfe39a', '#9cc061'], edge: '#7d9a48',
+  { name: '연못', country: '한국', map: [128, 36.5], w: 2500, h: 1800, bugs: { gnat: 13, beetle: 8, dragonfly: 6 }, hunter: 'snake', hunters: 4, king: 'snakehead', cm: [4, 12], base: '#a9d8b4', spots: ['#7fc4a4', '#c6e49a', '#8ccfc0', '#dff0b4'], land: '#a8c765', landSpots: ['#8bb352', '#c4d97c', '#dfe39a', '#9cc061'], edge: '#7d9a48',
     water: true, marks: 'ripple', rim: ['reed'], rock: COOL, grass: ['#7fa94c', '#5f8f41'], dust: '#e8fbf2', say: '하루살이에게 다가가요. 혀는 저절로 나가요!' },
   { name: '강', country: '한국', map: [128, 36.5], w: 3100, h: 1900, bugs: { strider: 9, minnow: 11, butterfly: 6 }, hunter: 'crayfish', hunters: 7, king: 'heron', cm: [12, 25], base: '#d8d9a0', spots: ['#c0cd85', '#ece2b4', '#b5cc8c', '#e6cf9c'], land: '#8fb573', landSpots: ['#74a062', '#a9c983', '#6b9c70', '#c0d18c'], edge: '#66865a',
     river: { base: '#7cc3c6', spots: ['#5aaeb8', '#a2dcd2', '#68b8c0', '#c2ebdc'], edge: '#4c97a3' }, scatter: [['grass', 0.7, 24, 38], ['flower', 1, 34, 40]], rim: ['grass'], bank: 'reed', rock: COOL, grass: ['#7fa94c', '#5f8f41'], dust: '#e8fbf2', say: '강이다! 물살과 돌 밑의 가재를 조심해요', trip: ['연못이 좁아졌다. 강으로 떠나자!', '봇짐을 챙겼어요. 더 큰 세상에서는 다시 꼬마예요'] },
-  { name: '산', country: '한국', map: [128, 36.5], w: 2900, h: 2200, bugs: { ladybug: 11, hopper: 9, stag: 7 }, hunter: 'weasel', hunters: 3, king: 'tiger', cm: [25, 50], base: '#ecc583', spots: ['#e0a765', '#f4dca2', '#dd9a68', '#efd08a'], land: '#bd7c50', landSpots: ['#a5613f', '#d1915a', '#94593f', '#d8a566'], edge: '#87503a',
+  { name: '산', country: '한국', map: [128, 36.5], w: 2900, h: 2200, bugs: { ladybug: 11, hopper: 9, stag: 7 }, hunter: 'weasel', hunters: 5, king: 'tiger', cm: [25, 50], base: '#ecc583', spots: ['#e0a765', '#f4dca2', '#dd9a68', '#efd08a'], land: '#bd7c50', landSpots: ['#a5613f', '#d1915a', '#94593f', '#d8a566'], edge: '#87503a',
     stones: ['rock', 'rock', 'tree'], scatter: [['grass', 0.3, 30, 30], ['leaf', 1, 13, 22]], rim: ['tree'], rock: ['#a08f8c', '#cbb7a7'], grass: ['#c98b3c', '#a9672f'], dust: '#d8b98a', say: '산이다! 쫓기면 바위 뒤로 숨어요', trip: ['강도 좁아졌다. 산으로 떠나자!', '삿갓을 썼어요. 산에서는 또다시 꼬마예요'] },
-  { name: '유럽 숲', country: '독일', map: [9, 48], w: 2900, h: 2200, bugs: { weevil: 12, snail: 9, mouse: 7 }, hunter: 'hedgehog', hunters: 3, king: 'owl', cm: [50, 80], base: '#9dbd84', spots: ['#7fa86c', '#bcd193', '#8bb089', '#cfd79a'], land: '#5f8a62', landSpots: ['#4b7553', '#77a06c', '#426a52', '#8fae72'], edge: '#3f6148',
+  { name: '유럽 숲', country: '독일', map: [9, 48], w: 2900, h: 2200, bugs: { weevil: 12, snail: 9, mouse: 7 }, hunter: 'hedgehog', hunters: 5, king: 'owl', cm: [50, 80], base: '#9dbd84', spots: ['#7fa86c', '#bcd193', '#8bb089', '#cfd79a'], land: '#5f8a62', landSpots: ['#4b7553', '#77a06c', '#426a52', '#8fae72'], edge: '#3f6148',
     stones: ['fir', 'rock', 'fir'], scatter: [['fern', 0.45, 30, 44], ['mushroom', 0.75, 22, 36], ['moss', 1, 30, 60]], rim: ['fir'], rock: ['#8d958c', '#bcc6b4'], grass: ['#6fa04f', '#4b7a42'], dust: '#cfe0a8', air: 'firefly', say: '유럽 숲이다! 구르는 고슴도치는 나무에 부딪히면 어질어질해요', trip: ['한국의 왕을 다 삼켰다. 유럽으로!', '깃털 모자를 샀어요. 숲에는 밤눈 밝은 왕이 살아요'] },
-  { name: '사바나', country: '탄자니아', map: [35, -3], w: 3300, h: 2100, bugs: { termite: 13, dung: 9, agama: 7 }, hunter: 'hyena', hunters: 5, king: 'lion', cm: [80, 130], base: '#ecd48c', spots: ['#dcb968', '#f6e6ac', '#d9c070', '#f0c888'], land: '#c99a4c', landSpots: ['#b5843c', '#dcb464', '#a9773a', '#e2c47c'], edge: '#94692c',
+  { name: '사바나', country: '탄자니아', map: [35, -3], w: 3300, h: 2100, bugs: { termite: 13, dung: 9, agama: 7 }, hunter: 'hyena', hunters: 7, king: 'lion', cm: [80, 130], base: '#ecd48c', spots: ['#dcb968', '#f6e6ac', '#d9c070', '#f0c888'], land: '#c99a4c', landSpots: ['#b5843c', '#dcb464', '#a9773a', '#e2c47c'], edge: '#94692c',
     stones: ['rock', 'baobab', 'acacia'], bushes: 13, scatter: [['grass', 0.75, 28, 40], ['pebble', 1, 14, 24]], rim: ['acacia'], rock: ['#b09a80', '#dac8a8'], grass: ['#c9a044', '#a9822f'], dust: '#f0dca8', say: '사바나다! 키 큰 풀숲에 숨으면 천적이 잘 못 봐요', trip: ['유럽 숲도 좁아졌다. 아프리카로!', '탐험 모자를 썼어요. 하이에나는 떼로 다녀요'] },
   { name: '산호바다', country: '호주', map: [148, -18], w: 3100, h: 2100, bugs: { clownfish: 12, seahorse: 9, jelly: 7 }, hunter: 'moray', hunters: 7, king: 'shark', cm: [130, 200], base: '#6cc6d6', spots: ['#48aec8', '#94dfe0', '#58b9cc', '#b4ecdc'], land: '#f0dfae', landSpots: ['#e2c98c', '#f8edc8', '#d8c08c', '#f4e2b8'], edge: '#c9a868',
     water: true, marks: 'ripple', grip: 'sea_grip', stones: ['rock', 'coral', 'rock'], ambush: true, scatter: [['coral', 0.35, 26, 42], ['fan', 0.6, 30, 44], ['starfish', 1, 13, 22]], rim: ['kelp', 'coral'], rock: ['#7f9aa8', '#b4d0cc'], grass: ['#4f8f5a', '#3f7a5c'], dust: '#e8fbff', air: 'bubble', say: '산호바다다! 물속에서는 천천히 멈춰요. 돌 틈의 곰치 조심!', trip: ['사바나도 좁아졌다. 바다로 풍덩!', '물안경을 썼어요. 돌 틈에서 곰치가 노려봐요'] },
   { name: '사막', country: '멕시코', map: [248, 30], w: 3100, h: 2100, bugs: { honeyant: 12, hummer: 8, hornlizard: 7 }, hunter: 'scorpion', hunters: 7, king: 'eagle', cm: [200, 350], base: '#f2c98a', spots: ['#e6ae68', '#f9e0ae', '#e8b880', '#f6d498'], land: '#d58f58', landSpots: ['#c07844', '#e3a66c', '#b56c42', '#ecba80'], edge: '#9c5c34',
     marks: 'dune', wind: true, stones: ['rock', 'cactus', 'rock'], ambush: true, scatter: [['agave', 0.4, 30, 44], ['barrel', 0.65, 20, 32], ['pebble', 1, 14, 24]], rim: ['cactus'], rock: ['#c0805c', '#e8b48c'], grass: ['#a9a04c', '#8a8238'], dust: '#fbe6bc', say: '사막이다! 모래바람이 불면 몸이 밀려요', trip: ['바다도 좁아졌다. 멕시코 사막으로!', '솜브레로를 썼어요. 모래바람에 날아가지 않게!'] },
-  { name: '아마존', country: '브라질', map: [299, -4], w: 3100, h: 1900, bugs: { leafcutter: 11, morpho: 8, piranha: 10 }, hunter: 'toucan', hunters: 4, king: 'caiman', cm: [350, 600], base: '#7fb86c', spots: ['#5f9f58', '#a0cf80', '#6aac74', '#b8d884'], land: '#3f7f50', landSpots: ['#2f6a44', '#559a5c', '#2b5f46', '#6aa860'], edge: '#28543a',
+  { name: '아마존', country: '브라질', map: [299, -4], w: 3100, h: 1900, bugs: { leafcutter: 11, morpho: 8, piranha: 10 }, hunter: 'toucan', hunters: 6, king: 'caiman', cm: [350, 600], base: '#7fb86c', spots: ['#5f9f58', '#a0cf80', '#6aac74', '#b8d884'], land: '#3f7f50', landSpots: ['#2f6a44', '#559a5c', '#2b5f46', '#6aa860'], edge: '#28543a',
     river: { base: '#c4a26c', spots: ['#ae8a54', '#d8bc88', '#b89860', '#e2cc9c'], edge: '#84643a' }, stones: ['kapok'], scatter: [['bigleaf', 0.5, 30, 46], ['heliconia', 0.8, 30, 40], ['fern', 1, 28, 40]], rim: ['kapok'], bank: 'bigleaf', rock: ['#8a8a70', '#b8bc94'], grass: ['#4f9a4a', '#357a3c'], dust: '#f0e4bc', air: 'rain', say: '아마존이다! 물속의 카이만, 하늘의 큰부리새를 조심해요', trip: ['사막도 좁아졌다. 아마존 밀림으로!', '꽃 달린 잎사귀 화관을 썼어요. 물속에 왕이 숨어 있어요'] },
-  { name: '남극', country: '남극 대륙', map: [297, -66], w: 3100, h: 2200, bugs: { krill: 13, icefish: 10, penguin: 8 }, hunter: 'seal', hunters: 4, king: 'orca', cm: [600, 1000], base: '#dceff6', spots: ['#c2e0ee', '#f4fbfd', '#cde6f0', '#e8f4f4'], land: '#7fb8d4', landSpots: ['#62a2c4', '#9ccce0', '#5898bc', '#b4dce8'], edge: '#5a93b4',
+  { name: '남극', country: '남극 대륙', map: [297, -66], w: 3100, h: 2200, bugs: { krill: 13, icefish: 10, penguin: 8 }, hunter: 'seal', hunters: 6, king: 'orca', cm: [600, 1000], base: '#dceff6', spots: ['#c2e0ee', '#f4fbfd', '#cde6f0', '#e8f4f4'], land: '#7fb8d4', landSpots: ['#62a2c4', '#9ccce0', '#5898bc', '#b4dce8'], edge: '#5a93b4',
     marks: 'crack', grip: 'ice_grip', stones: ['ice', 'ice', 'rock'], scatter: [['snow', 0.75, 26, 52], ['moss', 1, 16, 28]], rim: ['ice'], rock: ['#7f8ea0', '#e8f2f6'], grass: ['#8fb08a', '#6f946c'], dust: '#ffffff', air: 'snow', say: '남극이다! 얼음은 미끄러워요. 미리미리 방향을 틀어요', trip: ['밀림도 좁아졌다. 마지막은 남극!', '털모자를 썼어요. 얼음 밑에 마지막 왕이 있어요'] },
 ];
 const LAST = PLACES.length - 1;
@@ -196,6 +196,8 @@ saved = load('frog-journey-save'); if (saved && !(PLACES[saved.at] && saved.eate
 const P = () => PLACES[state.at];
 const kingR = () => tune[P().king + '_r'], fullR = () => kingR() / tune.eat_ratio * 1.01;
 const canEat = c => c.r < state.frog.r * tune.eat_ratio;
+const prey = c => canEat(c) && !c.king; // it runs from the frog; a king never does
+const edible = c => canEat(c) && (!c.king || c.mode === 'rest' || c.mode === 'stun'); // a king only while it is worn out
 const ratio = () => state.frog.r / tune.frog_r;
 const grown = () => clamp((state.frog.r ** 2 - tune.frog_r ** 2) / (fullR() ** 2 - tune.frog_r ** 2), 0, 1);
 const zoomNow = () => tune.zoom / ratio() ** tune.zoom_out;
@@ -216,7 +218,7 @@ function resume(from) { // the start of the place the frog had reached, with wha
   arrive(from.at);
 }
 function arrive(i) {
-  Object.assign(state, { at: i, here: 0, list: [], bits: [], pops: [], rings: [], say: null, sayT: 0, known: new Set(), slow: 0, freeze: 0, shake: 0, won: 0, caught: null, hunted: false, combo: 0, comboT: 0, spawnT: 0, roared: 0, bushes: [], hidden: false, wind: 0, windA: 0 });
+  Object.assign(state, { at: i, here: 0, list: [], bits: [], pops: [], rings: [], say: null, sayT: 0, known: new Set(), slow: 0, freeze: 0, shake: 0, won: 0, caught: null, hunted: false, combo: 0, comboT: 0, spawnT: 0, roared: 0, bushes: [], hidden: false, awake: false, bigT: 0, wind: 0, windA: 0 });
   const p = P();
   state.start = { at: i, t: state.t, score: state.score, eaten: { ...state.eaten }, topCombo: state.topCombo };
   state.frog = { x: p.w * (p.river ? 0.105 : 0.5), y: p.river ? 1430 : p.h * 0.55, r: tune.frog_r, vx: 0, vy: 0, flip: false, hop: 0, belly: 0, open: 0, tongue: null, rest: 0, aim: 0, squash: 0 };
@@ -262,9 +264,9 @@ function spawnBug(kind, anywhere) {
     return make(kind, x, y);
   }
 }
-function spawnHunter() {
+function spawnHunter(r) {
   const p = P(), f = state.frog;
-  for (let i = 0; i < 20; i++) { const x = between(80, p.w - 80), y = between(80, p.h - 80); if (Math.hypot(x - f.x, y - f.y) > 420 && !onScreen(x, y, 90)) return make(p.hunter, x, y); }
+  for (let i = 0; i < 20; i++) { const x = between(80, p.w - 80), y = between(80, p.h - 80); if (Math.hypot(x - f.x, y - f.y) > 420 && !onScreen(x, y, 90)) { const c = make(p.hunter, x, y); if (r) c.r = r; return c; } }
 }
 const onScreen = (x, y, m) => state.cam && Math.abs(x - state.cam.x) < W / state.cam.z / 2 + m && Math.abs(y - state.cam.y) < H / state.cam.z / 2 + m;
 function tell(s, t = 3) { state.say = s; state.sayT = t; }
@@ -307,9 +309,9 @@ function shoot(c) { // the tongue goes by itself: it leads the meal by the time 
 }
 const autoReach = () => reach() * tune.auto_range;
 function meal() { // the closest one it can eat, hunters first, with nothing too big in the way
-  const f = state.frog, m = mouth(f), R = autoReach(), big = state.list.filter(c => c.hunter && !canEat(c) && dist(c, f) < R + c.r); let b = null, bd = Infinity;
+  const f = state.frog, m = mouth(f), R = autoReach(), big = state.list.filter(c => c.hunter && !edible(c) && dist(c, f) < R + c.r); let b = null, bd = Infinity;
   for (const c of state.list) {
-    if (c.held || c.born < 0.25 || !canEat(c)) continue;
+    if (c.held || c.born < 0.25 || !edible(c)) continue;
     const dx = c.x - m.x, dy = c.y - (c.fly ? c.r * 0.8 : 0) - m.y, d = Math.hypot(dx, dy), score = d * (c.hunter ? 0.6 : 1); if (d - c.r * 0.5 > R || score >= bd) continue;
     if (big.some(o => { const ox = o.x - m.x, oy = o.y - m.y, along = (ox * dx + oy * dy) / (d || 1); return along > 0 && along < d && Math.abs(ox * dy - oy * dx) / (d || 1) < o.r * 0.85 + f.r * tune.tongue_wide; })) continue;
     b = c; bd = score;
@@ -325,14 +327,14 @@ function moveTongue(dt) {
     if (c.held || g.tried.has(c) || g.back) continue;
     const dx = c.x - m.x, dy = (c.y - (c.fly ? c.r * 0.8 : 0)) - m.y, along = clamp(dx * ca + dy * sa, was, g.len), miss = Math.hypot(dx - ca * along, dy - sa * along);
     if (miss > c.r * 0.85 + f.r * tune.tongue_wide) continue;
-    if (!canEat(c)) {
+    if (!edible(c)) {
       g.tried.add(c);
-      if (c.hunter || c.r > f.r * 0.8) { g.back = true; sfx.boing(); pop(c.x, c.y - c.r * 1.3, '아직 커!', '#ffd0b8', 26); c.jolt = 0.2; }
+      if (c.hunter || c.r > f.r * 0.8) { g.back = true; sfx.boing(); pop(c.x, c.y - c.r * 1.3, canEat(c) ? '지칠 때 노려요!' : '아직 커!', '#ffd0b8', 26); c.jolt = 0.2; }
       continue;
     }
     if (c.king && --c.hits > 0) {
-      g.back = true; g.king = true; g.tried.add(c); c.mode = 'stun'; c.mt = 0.55; c.jolt = 0.4; state.freeze = 0.07; state.shake = 10; sfx.thud(); burst(c.x, c.y, 12, ['#ffe28a', '#fff6dc', '#f2913d'], 7 / state.cam.z, 330 / state.cam.z);
-      const a = Math.atan2(f.y - c.y, f.x - c.x); c.x += Math.cos(a) * c.r * 0.5; c.y += Math.sin(a) * c.r * 0.5; pop(c.x, c.y - c.r * 1.3, `끙차! ${c.hits}번 더`, '#ffe28a', 34); continue;
+      g.back = true; g.king = true; g.tried.add(c); c.mode = 'stun'; c.mt = 0.35; c.jolt = 0.4; state.freeze = 0.07; state.shake = 10; sfx.thud(); burst(c.x, c.y, 12, ['#ffe28a', '#fff6dc', '#f2913d'], 7 / state.cam.z, 330 / state.cam.z);
+      const a = Math.atan2(f.y - c.y, f.x - c.x); c.x -= Math.cos(a) * c.r * 0.9; c.y -= Math.sin(a) * c.r * 0.9; pop(c.x, c.y - c.r * 1.3, `끙차! ${c.hits}번 더`, '#ffe28a', 34); continue;
     }
     c.held = true; g.got.push(c); if (c.hunter) { g.back = true; state.slow = c.king ? 0.9 : 0.28; state.freeze = 0.06; }
   }
@@ -355,7 +357,7 @@ function eat(c) {
   for (const k of [...Object.keys(P().bugs), P().hunter, P().king]) if (!before.has(k) && !state.known.has(k) && tune[k + '_r'] < f.r * tune.eat_ratio) {
     state.known.add(k); if (tune[k + '_r'] < tune.frog_r * tune.eat_ratio) continue;
     if (HUNTERS.has(k)) { state.slow = 0.7; state.shake = 6; sfx.big(); }
-    tell(k === P().king ? `이제 왕도 삼킬 수 있다! 화살표를 따라가요` : `이제 ${NAMES[k]}도 꿀꺽!`, k === P().king ? 6 : 3.2);
+    tell(k === P().king ? `이제 왕과 붙자! 공격을 피하고, 지쳤을 때 다가가요` : `이제 ${NAMES[k]}도 꿀꺽!`, k === P().king ? 6 : 3.2);
     state.flash = 1;
   }
 }
@@ -365,7 +367,7 @@ function go(c, a, sp, dt, ease = 6) { const k = 1 - Math.exp(-dt * ease); c.vx +
 function moveCreature(c, dt) {
   c.px = c.x; c.py = c.y; if (c.held) return;
   c.t += dt; c.born += dt; c.jolt = Math.max(0, (c.jolt || 0) - dt);
-  const f = state.frog, d = dist(c, f), away = Math.atan2(c.y - f.y, c.x - f.x), eatable = canEat(c); c.scared = false; c.run = false;
+  const f = state.frog, d = dist(c, f), away = Math.atan2(c.y - f.y, c.x - f.x), eatable = prey(c); c.scared = false; c.run = false;
   if (c.hunter) hunt(c, dt, f, d, away, eatable); else {
     const sp = tune[c.kind + '_speed'] * (0.75 + 0.25 * ratio()); c.turn -= dt;
     if (c.turn <= 0) { c.a = between(0, TAU); c.turn = between(0.5, 1.7); if (c.kind === 'hopper') { c.leap = 0.38; c.turn = between(0.9, 1.9); } }
@@ -385,9 +387,9 @@ function moveCreature(c, dt) {
   if (!c.fly && c.mode !== 'leap' && c.mode !== 'hide' && !OVER.has(c.kind) && WAY[c.kind] !== 'ambush' && block(c, c.r * 0.5) && c.mode === 'dash') { c.mode = 'stun'; c.mt = tune.stun_time; c.vx = c.vy = 0; state.shake = Math.max(state.shake, 6); sfx.thud(); pop(c.x, c.y - c.r * 1.4, '쿵!', '#ffe28a', 32); }
   if (Math.abs(c.vx) > 12 && c.mode !== 'warn') c.flip = c.vx < 0;
 }
-function set(c, mode, t) { c.mode = mode; c.mt = t; }
+function set(c, mode, t) { c.mode = mode; c.mt = t; if (mode === 'rest' && c.king && canEat(c)) { c.mt = tune.king_tired; pop(c.x, c.y - c.r * 1.5, '지쳤다, 지금!', '#ffe28a', 34); } }
 function hunt(c, dt, f, d, away, eatable) {
-  const k = c.kind, way = WAY[k], spot = way === 'stab' || way === 'leap', pace = 1 + state.at * tune.threat_ramp, sp = tune[k + '_speed'] * pace, sees = tune[k + '_sight'] * (state.hidden ? tune.bush_sight : 1), warn = tune[k + '_warn'] / pace, toward = away + Math.PI;
+  const k = c.kind, way = WAY[k], spot = way === 'stab' || way === 'leap', pace = 1 + state.at * tune.threat_ramp, sp = tune[k + '_speed'] * pace, sees = tune[k + '_sight'] * (state.hidden ? tune.bush_sight : 1), warn = tune[k + '_warn'] / pace * (c.king ? 1 - tune.king_rage * (tune.boss_hits - c.hits) : 1), toward = away + Math.PI;
   c.mt -= dt; c.open = Math.max(0, c.open - dt * 3); c.angry = !eatable;
   if (c.mode === 'stun') { go(c, 0, 0, dt, 12); if (c.mt <= 0) set(c, 'roam', 0.6); return; }
   if (eatable || state.won) { // the tables have turned
@@ -404,7 +406,7 @@ function hunt(c, dt, f, d, away, eatable) {
   if (c.mode === 'roam') {
     c.turn -= dt; if (c.turn <= 0) { c.a = between(0, TAU); c.turn = between(1.2, 3); }
     if (way === 'leap' && !c.king && near) { go(c, toward + Math.PI / 2 * (c.flank ||= rng() < 0.5 ? 1 : -1) - (d > 280 ? 0.9 : -0.2), sp, dt); c.run = true; }
-    else go(c, near ? toward : c.a, sp * (near ? 1.25 : 0.8), dt, 4);
+    else { const comes = near || (c.king && state.awake && !state.hidden && !safe); go(c, comes ? toward : c.a, sp * (comes ? 1.25 : 0.8), dt, 4); }
     if (near && c.mt <= 0) { if (way === 'roar' && c.strikes % 3 === 0 && d < 520) { c.strikes++; set(c, 'roar', 0.75); sfx.roar(); state.shake = 9; } else alarm(c, warn, toward); }
     return;
   }
@@ -428,8 +430,8 @@ function hunt(c, dt, f, d, away, eatable) {
     else { go(c, 0, 0, dt, 8); if (c.mt <= 0) set(c, 'roam', between(0.5, 1.3)); }
   }
 }
-function alarm(c, t, a) { set(c, 'warn', t); c.aim = a; sfx.warn(); }
-const deadly = c => c.hunter && !canEat(c) && !c.held && !['rest', 'stun', 'hide', 'warn', 'roar', 'flee'].includes(c.mode) && WAY[c.kind] !== 'stab' && !(c.mode === 'leap' && c.air > 0.6) && c.born > 1;
+function alarm(c, t, a) { set(c, 'warn', Math.max(t, tune.warn_least)); c.aim = a; sfx.warn(); }
+const deadly = c => c.hunter && !prey(c) && !c.held && !['rest', 'stun', 'hide', 'warn', 'roar', 'flee'].includes(c.mode) && WAY[c.kind] !== 'stab' && !(c.mode === 'leap' && c.air > 0.6) && c.born > 1;
 function catchFrog(c) { if (state.caught || state.won || state.here < tune.safe_time) return; state.caught = c; state.caughtT = 0; state.slow = 1; state.shake = 16; c.open = 1; sfx.lose(); events.push({ type: 'caught', by: c.kind, t: state.t }); }
 
 function world(dt) {
@@ -438,12 +440,18 @@ function world(dt) {
   if (!state.caught) { moveFrog(dt); moveTongue(dt); }
   for (const c of [...state.list]) moveCreature(c, dt);
   if (!state.caught && !state.won) for (const c of state.list) if (deadly(c) && dist(c, state.frog) < state.frog.r * 0.55 + c.r * 0.6) { catchFrog(c); break; }
+  const king = state.list.find(c => c.king); if (king && !state.awake && !state.won && state.here > tune.king_wake) { const n = NAMES[king.kind]; state.awake = true; tell(`${n}${(n.charCodeAt(n.length - 1) - 44032) % 28 ? '이' : '가'} 나를 찾아 나섰다!`, 3); sfx.roar(); state.shake = Math.max(state.shake, 6); }
+  state.bigT -= dt; // the hunters are food now: bigger ones come, up to four fifths of the king
+  if (state.bigT <= 0 && !state.won && tune[P().hunter + '_r'] < state.frog.r * tune.eat_ratio) {
+    const r = Math.min(state.frog.r * tune.big_size, kingR() * 0.82); state.bigT = tune.big_every;
+    if (r > state.frog.r * tune.eat_ratio * 1.05 && state.list.filter(c => c.kind === P().hunter && !canEat(c)).length < tune.big_many) spawnHunter(r);
+  }
   state.spawnT -= dt;
   if (state.spawnT <= 0 && !state.won) {
     state.spawnT = 0.3; const p = P(), many = tune.crowd * (1 + grown() * 0.35), far = Math.hypot(W, H) / state.cam.z / 2 + 420;
     state.list = state.list.filter(c => c.hunter || c.held || dist(c, state.frog) < far);
     for (const [k, n] of Object.entries(p.bugs)) if (state.list.filter(c => c.kind === k).length < n * many) spawnBug(k, false);
-    const wait = state.at === 0 ? tune.first_threat : 8, lurk = state.at === 1 || p.ambush, due = Math.min(p.hunters, state.here < wait ? 0 : 1 + Math.floor((state.here - wait) / tune.threat_every));
+    const wait = state.at === 0 ? tune.first_threat : tune.next_threat, lurk = state.at === 1 || p.ambush, due = Math.min(p.hunters, state.here < wait ? 0 : 1 + Math.floor((state.here - wait) / tune.threat_every));
     if (!lurk && state.list.filter(c => c.kind === p.hunter).length < due) spawnHunter();
     if (lurk && state.list.filter(c => c.kind === p.hunter).length < 4) spawnHunter();
   }
@@ -491,20 +499,20 @@ function paintCreature(c) {
   if (c.mode === 'stun' && !c.king) tilt += 0.25 * Math.sin(c.t * 6); if (c.held) tilt += Math.sin(c.t + state.t * 40) * 0.4;
   const float = c.fly && !c.held ? c.r * (c.kind === 'hopper' ? c.air * 1.8 : 0.8 + Math.sin(c.t * 4) * 0.15) : c.air * c.r * 2;
   if (!c.held) shadow(x, y + c.r * 0.75, c.r * (c.kind === 'heron' ? 0.7 : 0.9), 1 - c.air * 0.3);
-  if (c.hunter && !c.held && !canEat(c) && c.mode !== 'hide') danger(x, y + c.r * 0.6, c);
+  if (c.hunter && !c.held && !edible(c) && c.mode !== 'hide') danger(x, y + c.r * 0.6, c);
   if (c.mode === 'hide') ctx.globalAlpha = 0.85;
   ART.with(ctx, x + jig, y - float, c.r * s, c.flip, tilt, () => ART.draw(c.kind, { t: c.t, scared: c.scared || c.held, angry: c.angry && c.hunter, run: c.run, open: c.open, stab: c.stab, air: c.air }));
   ctx.globalAlpha = 1;
   const z = state.cam.z;
   if (c.mode === 'stun' && !c.held) for (let i = 0; i < 3; i++) star(x + Math.cos(state.t * 5 + i * 2.1) * c.r * 0.8, y - c.r * 1.35 + Math.sin(state.t * 5 + i * 2.1) * c.r * 0.2, c.r * 0.18, '#ffd45c');
   if (c.mode === 'warn') { const k = 1 + Math.sin(state.t * 30) * 0.08; bang(x, y - c.r * (c.kind === 'heron' ? 2.4 : 1.9), 26 / z * k); }
-  if (c.hunter && canEat(c) && !c.held && !state.won) { ctx.save(); ctx.strokeStyle = '#ffd45c'; ctx.lineWidth = 4 / z; ctx.setLineDash([12 / z, 9 / z]); ctx.lineDashOffset = -state.t * 40 / z; ctx.beginPath(); ctx.ellipse(x, y + c.r * 0.6, c.r * 1.35, c.r * 0.55, 0, 0, TAU); ctx.stroke(); ctx.restore(); }
+  if (c.hunter && edible(c) && !c.held && !state.won) { ctx.save(); ctx.strokeStyle = '#ffd45c'; ctx.lineWidth = 4 / z; ctx.setLineDash([12 / z, 9 / z]); ctx.lineDashOffset = -state.t * 40 / z; ctx.beginPath(); ctx.ellipse(x, y + c.r * 0.6, c.r * 1.35, c.r * 0.55, 0, 0, TAU); ctx.stroke(); ctx.restore(); }
 }
 function danger(x, y, c) { ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(214,58,44,.2)'; ctx.strokeStyle = 'rgba(190,44,36,.6)'; ctx.lineWidth = 2.5 / state.cam.z; ctx.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU + state.t * 0.3, r = c.r * (i % 2 ? 1.18 : 1.42); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.42); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
 function star(x, y, r, c) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - 1.57, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = r * 0.2; ctx.strokeStyle = INK; ctx.stroke(); }
 function bang(x, y, r) { ctx.beginPath(); ctx.moveTo(x - r * 0.32, y - r); ctx.lineTo(x + r * 0.32, y - r); ctx.lineTo(x + r * 0.13, y + r * 0.25); ctx.lineTo(x - r * 0.13, y + r * 0.25); ctx.closePath(); ctx.moveTo(x + r * 0.2, y + r * 0.62); ctx.arc(x, y + r * 0.62, r * 0.2, 0, TAU); ctx.lineJoin = 'round'; ctx.lineWidth = r * 0.36; ctx.strokeStyle = CREAM; ctx.stroke(); ctx.fillStyle = '#d63a2c'; ctx.fill(); }
 function telegraph(c) { // where it will strike, painted on the ground before it does
-  if (canEat(c)) return; const z = state.cam.z;
+  if (prey(c)) return; const z = state.cam.z;
   if (c.mode === 'roar') { ctx.strokeStyle = 'rgba(214,58,44,.5)'; ctx.lineWidth = 6 / z; for (let i = 0; i < 3; i++) { const q = ((0.75 - c.mt) / 0.75 + i / 3) % 1; ctx.beginPath(); ctx.ellipse(c.x, c.y, 520 * q, 390 * q, 0, 0, TAU); ctx.stroke(); } }
   if (c.mode !== 'warn' && c.mode !== 'leap') return;
   ctx.fillStyle = 'rgba(214,58,44,.24)'; ctx.strokeStyle = 'rgba(190,44,36,.85)'; ctx.lineWidth = 3 / z;
@@ -512,7 +520,7 @@ function telegraph(c) { // where it will strike, painted on the ground before it
   const len = tune[c.kind + '_strike'] * (1 + state.at * tune.threat_ramp) * (WAY[c.kind] === 'ambush' ? 0.42 : 0.72); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.aim); ctx.beginPath(); ctx.moveTo(c.r, -c.r * 0.6); ctx.lineTo(len, -c.r * 0.6); ctx.lineTo(len + c.r, 0); ctx.lineTo(len, c.r * 0.6); ctx.lineTo(c.r, c.r * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
 }
 function paintFrog(f) {
-  const x = lx(f), y = ly(f), up = lift01(f) * f.r, sq = Math.sin(f.squash * Math.PI) * 0.12, scared = state.hunted && state.list.some(c => c.hunter && !canEat(c) && c.mode === 'warn');
+  const x = lx(f), y = ly(f), up = lift01(f) * f.r, sq = Math.sin(f.squash * Math.PI) * 0.12, scared = state.hunted && state.list.some(c => c.hunter && !prey(c) && c.mode === 'warn');
   shadow(x, y + f.r * 0.78, f.r * (1 + f.belly * 0.25), 1 - lift01(f) * 0.5);
   if (state.here < tune.safe_time && Math.floor(state.t * 9) % 2) ctx.globalAlpha = 0.65;
   ctx.save(); ctx.translate(x, y - up); ctx.scale(1 + sq, 1 - sq); ART.with(ctx, 0, 0, f.r, f.flip, 0, () => ART.frog({ t: state.t, belly: f.belly, hop: lift01(f) * 2.4, open: f.open, journey: state.at, scared })); ctx.restore(); ctx.globalAlpha = 1;
