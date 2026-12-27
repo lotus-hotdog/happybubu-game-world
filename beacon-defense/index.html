@@ -17,7 +17,7 @@
 <div id="ui">
   <div id="edge"></div><div id="box"></div>
   <div id="res" class="pan"></div><div id="task"></div><div id="fore" class="pan"></div><div id="sys"></div>
-  <canvas id="mini" width="424" height="318" aria-label="작은 지도"></canvas><div id="quick"></div><div id="dock" class="pan"></div>
+  <canvas id="mini" width="424" height="318" aria-label="작은 지도"></canvas><div id="quick"></div><div id="dock" class="pan"><div id="info"></div><div id="cmds"></div></div>
   <div id="toast" role="status"></div><div id="names"></div><div id="over" class="veil"></div>
 </div>
 <script src="vendor/three.js"></script>
@@ -99,10 +99,10 @@ function music(dt) { // slow plucked strings; the drum joins while there is figh
 
 // ---- The player's hand: selecting and giving orders ----------------------------------------
 let scene, state, level = 0, speed = 1, vt = 0, titleT = 0;
-const ui = { sel: new Set(), hover: 0, ghost: null, placing: '', mode: '', boxing: false, cue: null, groups: {} }, mouse = { x: 0, y: 0, in: false, moved: false }, $ = id => document.getElementById(id);
+const ui = { sel: new Set(), hover: 0, look: 0, ping: null, ghost: null, placing: '', mode: '', boxing: false, cue: null, groups: {} }, mouse = { x: 0, y: 0, in: false, moved: false }, $ = id => document.getElementById(id);
 let touch = View.coarse; document.body.classList.toggle('touch', touch);
 const ents = () => [...ui.sel].map(i => Sim.get(i)).filter(Boolean), mine = () => state.units.filter(u => !u.side && u.hp > 0), army = () => mine().filter(u => u.k !== 'worker'), idle = () => mine().filter(u => u.k === 'worker' && u.o.t === 'idle');
-function select(ids, more) { if (!more) ui.sel.clear(); for (const i of ids) ui.sel.add(i); const es = ents(); if (es.some(e => !e.w) && es.some(e => e.w)) for (const e of es) if (e.w) ui.sel.delete(e.id); ui.placing = ''; ui.ghost = null; ui.mode = ''; if (ids.length) play('pick'); Hud.refresh(true); }
+function select(ids, more) { ui.look = 0; if (!more) ui.sel.clear(); for (const i of ids) ui.sel.add(i); const es = ents(); if (es.some(e => !e.w) && es.some(e => e.w)) for (const e of es) if (e.w) ui.sel.delete(e.id); ui.placing = ''; ui.ghost = null; ui.mode = ''; if (ids.length) play('pick'); Hud.refresh(true); }
 function under(x, y) { // what is under the finger or the pointer
   const px = View.unitPx(), slack = touch ? 13 : 5; let best = null, bd = 1e9; const mineSel = ents().some(e => !e.w);
   for (const u of state.units) { if (u.hp <= 0 || (u.side && !Sim.visible(u.x, u.z))) continue; const p = View.spot(u.x, u.k === 'giant' || u.k === 'king' ? 1.4 : .65, u.z), d = Math.hypot(p.x - x, p.y - y) - (mineSel && u.side ? 5 : 0); if (d < Math.max(.62, u.r * 1.35) * px + slack && d < bd) { bd = d; best = u; } } if (best) return best;
@@ -114,7 +114,7 @@ function under(x, y) { // what is under the finger or the pointer
 function command(x, y, what) {
   const es = ents(), us = es.filter(e => !e.w && !e.side).map(e => e.id), g = View.ground(x, y), e = under(x, y);
   if (!us.length) { const b = es.find(e => e.w && !e.side && BUILDS[e.k].trains); if (b) { b.rally = { x: g.x, z: g.z, id: e && (e.k === 'tree' || e.k === 'paddy') ? e.id : 0 }; View.markAt(g.x, g.z, 'gather'); play('move'); Hud.toast('새로 나온 사람이 모일 곳을 정했어요'); } return; }
-  const at = e && (e.k === 'beacon' || e.side === 1) ? e : g, m = Sim.order(us, at.x, at.z, e ? e.id : 0, what); ui.mode = ''; if (m) { View.markAt(at.x, at.z, m); play(m); } Hud.refresh();
+  const at = e && (e.k === 'beacon' || e.k === 'tree' || e.k === 'paddy' || e.w || e.side === 1) ? e : g, m = Sim.order(us, at.x, at.z, e ? e.id : 0, what); ui.mode = ''; if (m && at === e) { ui.ping = { id: e.id, t: vt }; if (e.k === 'beacon') for (const id of us) { const u = Sim.get(id); if (u) u.o.aim = e.id; } } if (m) { View.markAt(at.x, at.z, m); play(m); } Hud.refresh();
 }
 function tryPlace(x, y) {
   const g = View.ground(x, y), r = Sim.place(ui.placing, g.x, g.z, [...ui.sel]);
@@ -122,7 +122,7 @@ function tryPlace(x, y) {
 }
 let lastTap = { t: -9, id: 0 };
 function pick(x, y, more) {
-  const e = under(x, y); if (!e || e.k === 'tree' || e.k === 'paddy' || e.k === 'beacon') { if (!more) select([]); if (e && e.k === 'beacon') Hud.toast(e.lit ? `${e.name}: 불이 타고 있어요` : `${e.name}: 병사를 보내 불을 올리면 멀리까지 보여요`); return; }
+  const e = under(x, y); if (!e || e.k === 'tree' || e.k === 'paddy' || e.k === 'beacon') { if (!more) { select([]); if (e) { ui.look = e.id; ui.ping = { id: e.id, t: vt }; play('pick'); } Hud.refresh(true); } return; }
   if (!e.side && !e.w && lastTap.id === e.id && real - lastTap.t < .4) select(mine().filter(u => { const p = View.spot(u.x, 0, u.z); return u.k === e.k && p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight; }).map(u => u.id)); // twice: every one of its kind on screen
   else if (more && ui.sel.has(e.id)) { ui.sel.delete(e.id); Hud.refresh(true); } else select([e.id], more && !e.side); lastTap = { t: real, id: e.id };
 }
@@ -145,13 +145,13 @@ const act = { // what the buttons and the keys do
   idle() { const l = idle(); if (!l.length) { Hud.toast('쉬는 일꾼이 없어요'); return; } if (touch) { select(l.map(u => u.id)); View.jump(l[0].x, l[0].z); return; } const at = l.findIndex(u => ui.sel.has(u.id)), u = l[(at + 1) % l.length]; select([u.id]); View.jump(u.x, u.z); },
   army() { const a = army(); if (!a.length) { Hud.toast('아직 병사가 없어요'); return; } select(a.map(u => u.id)); }, box() { ui.boxing = !ui.boxing; play('click'); if (ui.boxing) Hud.toast('화면을 끌어 병사를 묶으세요'); Hud.refresh(true); },
   home() { const l = state.builds.filter(b => b.k === 'hall' && !b.side), h = l[(l.findIndex(b => ui.sel.has(b.id)) + 1) % l.length]; if (h) { select([h.id]); View.jump(h.x, h.z); } }, alert() { const a = Sim.lastCall() || state.alert; if (a) View.jump(a.x, a.z); },
-  pause() { if (scene === 'play') { scene = 'pause'; Hud.screen(); } else if (scene === 'pause') { scene = 'play'; Hud.screen(); } }, mute() { setMuted(!muted); }, speed() { speed = speed === 1 ? 2 : 1; play('click'); Hud.sys(); },
+  pause() { if (scene === 'play') { scene = 'pause'; Hud.screen(); } else if (scene === 'pause') { scene = 'play'; Hud.screen(); } }, mute() { setMuted(!muted); }, full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }, speed() { speed = speed === 1 ? 2 : 1; play('click'); Hud.sys(); },
   level(l) { level = +l; try { localStorage.setItem('beacon-level', l); } catch { /* no storage */ } play('click'); Hud.screen(); }, start() { begin(); }, title() { reset(); scene = 'title'; Hud.screen(); }, resume() { scene = 'play'; Hud.screen(); },
 };
-function begin() { reset(); ui.open = false; scene = 'play'; View.look.td = View.look.d = innerWidth < innerHeight ? 34 : innerHeight < 520 ? 24 : 27; View.jump(14.5, 36, true); Hud.screen(); Hud.refresh(true); }
+function begin() { reset(); ui.open = false; scene = 'play'; View.look.td = View.look.d = innerWidth < innerHeight ? 34 : innerHeight < 520 ? 29 : 27; View.jump(14.5, 36, true); Hud.screen(); Hud.refresh(true); }
 
 // ---- Pointer ----------------------------------------------------------------------------------
-const cv = $('game'), fingers = new Map(); let drag = null;
+const cv = $('game'), fingers = new Map(); let drag = null, glide = null;
 const setTouch = t => { if (t !== touch) { touch = t; document.body.classList.toggle('touch', t); Hud.refresh(true); Hud.screen(); } };
 cv.addEventListener('pointerdown', e => {
   setTouch(e.pointerType === 'touch'); if (scene !== 'play') return; cv.setPointerCapture(e.pointerId); const p = { x: e.clientX, y: e.clientY }; mouse.x = p.x; mouse.y = p.y;
@@ -164,25 +164,30 @@ cv.addEventListener('pointerdown', e => {
 function pan(dx, dy) { const k = 1 / View.unitPx(); View.look.tx -= dx * k; View.look.tz -= dy * k / Math.sin(.9); View.clampLook(); View.look.x = View.look.tx; View.look.z = View.look.tz; }
 function box(a, b) { const s = $('box').style; if (!a) { s.display = 'none'; return; } s.display = 'block'; s.left = Math.min(a.x, b.x) + 'px'; s.top = Math.min(a.y, b.y) + 'px'; s.width = Math.abs(a.x - b.x) + 'px'; s.height = Math.abs(a.y - b.y) + 'px'; }
 cv.addEventListener('pointermove', e => {
-  const p = { x: e.clientX, y: e.clientY }; mouse.x = p.x; mouse.y = p.y; mouse.in = e.pointerType !== 'touch'; if (scene !== 'play' || !drag) return;
+  const p = { x: e.clientX, y: e.clientY }; mouse.x = p.x; mouse.y = p.y; mouse.in = e.pointerType !== 'touch'; mouse.over = true; if (scene !== 'play' || !drag) return;
   if (drag.kind === 'pinch') { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, p); const [a, b] = [...fingers.values()]; if (!b) return; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; View.look.td *= drag.d / Math.max(20, d); View.clampLook(); View.look.d = View.look.td; pan(mx - drag.mx, my - drag.my); drag.d = d; drag.mx = mx; drag.my = my; return; }
   if (!drag.far && Math.hypot(p.x - drag.x, p.y - drag.y) > (touch ? 10 : 5)) drag.far = true; if (!drag.far) return;
-  if (drag.kind === 'pan') { pan(p.x - drag.lx, p.y - drag.ly); drag.lx = p.x; drag.ly = p.y; } else box(drag, p);
+  if (drag.kind === 'pan') { pan(p.x - drag.lx, p.y - drag.ly); const q = Math.max(.004, (e.timeStamp - (drag.at || e.timeStamp - 16)) / 1000); drag.at = e.timeStamp; drag.vx = (drag.vx || 0) * .5 + (p.x - drag.lx) / q * .5; drag.vy = (drag.vy || 0) * .5 + (p.y - drag.ly) / q * .5; drag.lx = p.x; drag.ly = p.y; } else box(drag, p);
 });
 function up(e) {
-  fingers.delete(e.pointerId); const d = drag, p = { x: e.clientX, y: e.clientY }; if (!d) return; if (d.kind === 'pinch') { if (!fingers.size) drag = null; return; } drag = null; box(null); if (scene !== 'play' || e.type === 'pointercancel') return;
+  fingers.delete(e.pointerId); const d = drag, p = { x: e.clientX, y: e.clientY }; if (!d) return; if (d.kind === 'pinch') { if (!fingers.size) drag = null; return; } drag = null; box(null); if (d.kind === 'pan' && d.far && e.timeStamp - d.at < 60 && tune.glide) glide = { x: Math.max(-2600, Math.min(2600, d.vx)), y: Math.max(-2600, Math.min(2600, d.vy)) }; if (scene !== 'play' || e.type === 'pointercancel') return;
   if (d.kind === 'box') { if (d.far) { boxPick(d, p, d.more); if (touch) { ui.boxing = false; Hud.refresh(true); } } else touch ? tap(p.x, p.y) : pick(p.x, p.y, d.more); } else if (!d.far) tap(p.x, p.y);
 }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('contextmenu', e => { if (e.target.closest('#ui')) e.preventDefault(); });
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true; mouse.over = e.target === cv; }); // the edges work under the panels too
 document.documentElement.addEventListener('mouseleave', () => { mouse.in = false; }); document.addEventListener('gesturestart', e => e.preventDefault());
-cv.addEventListener('wheel', e => { e.preventDefault(); if (scene !== 'play') return; const a = View.ground(e.clientX, e.clientY), was = View.look.td; View.look.td *= Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? .012 : .0028)); View.clampLook(); const k = 1 - View.look.td / was; View.look.tx += (a.x - View.look.tx) * k; View.look.tz += (a.z - View.look.tz) * k; View.clampLook(); }, { passive: false });
+let padT = -9; function pad(e) { // two fingers on a trackpad look around; a mouse wheel zooms
+  if (e.deltaMode === 0 && (e.deltaX || (e.wheelDeltaY || 0) % 120)) padT = e.timeStamp; return e.timeStamp - padT < 350; }
+cv.addEventListener('wheel', e => { e.preventDefault(); if (scene !== 'play') return; if (!e.ctrlKey && pad(e)) { pan(-e.deltaX * 1.15, -e.deltaY * 1.15); return; } const a = View.ground(e.clientX, e.clientY), was = View.look.td; View.look.td *= Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? .012 : .0028)); View.clampLook(); const k = 1 - View.look.td / was; View.look.tx += (a.x - View.look.tx) * k; View.look.tz += (a.z - View.look.tz) * k; View.clampLook(); }, { passive: false });
 { const m = $('mini'), at = e => { const r = m.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * Sim.W, z: (e.clientY - r.top) / r.height * Sim.H }; }; let on = false;
   m.addEventListener('pointerdown', e => { if (scene !== 'play') return; m.setPointerCapture(e.pointerId); const p = at(e); if (e.button === 2) { const us = ents().filter(u => !u.w && !u.side).map(u => u.id); if (us.length) { const k = Sim.order(us, p.x, p.z, 0, 'move'); View.markAt(p.x, p.z, k); play(k); } return; } on = true; View.jump(p.x, p.z); }); m.addEventListener('pointermove', e => { if (on) { const p = at(e); View.jump(p.x, p.z); } }); m.addEventListener('pointerup', () => { on = false; }); m.addEventListener('pointercancel', () => { on = false; }); }
 $('ui').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const [k, v] = b.dataset.act.split(':'); act[k](v); b.blur(); });
 
+document.addEventListener('fullscreenchange', () => Hud.sys());
+
 // ---- Scenes -------------------------------------------------------------------------------------
 function reset() {
-  seed = Number(params.get('seed')) || CONFIG.seed + plays * 7919; state = Sim.fresh(level); View.clearFx(); Object.assign(ui, { hover: 0, ghost: null, placing: '', mode: '', boxing: false, cue: null, groups: {} }); ui.sel.clear(); fingers.clear(); drag = null; Hud.fresh();
+  seed = Number(params.get('seed')) || CONFIG.seed + plays * 7919; state = Sim.fresh(level); View.clearFx(); glide = null; Object.assign(ui, { hover: 0, look: 0, ping: null, ghost: null, placing: '', mode: '', boxing: false, cue: null, groups: {} }); ui.sel.clear(); fingers.clear(); drag = null; Hud.fresh();
 }
 try { level = Math.min(2, +localStorage.getItem('beacon-level') || 0); } catch { /* no storage */ }
 let plays = 0; try { plays = +localStorage.getItem('beacon-plays') || 0; } catch { /* no storage */ }
@@ -201,15 +206,16 @@ const scenes = {
     update(dt) {
       if (pressed('Escape') && (ui.placing || ui.mode || ui.boxing)) { ui.placing = ''; ui.ghost = null; ui.mode = ''; ui.boxing = false; Hud.refresh(true); hit.delete('Escape'); }
       if (pressed('KeyP') || pressed('Escape')) { act.pause(); return; } keys();
-      const mv = View.look.d * .95 * dt; let dx = (down.has('ArrowRight') ? 1 : 0) - (down.has('ArrowLeft') ? 1 : 0), dz = (down.has('ArrowDown') ? 1 : 0) - (down.has('ArrowUp') ? 1 : 0);
-      if (mouse.in && !touch && !drag) { const m = 10; if (mouse.x < m) dx--; if (mouse.x > innerWidth - m) dx++; if (mouse.y < m) dz--; if (mouse.y > innerHeight - m) dz++; } if (dx || dz) { View.look.tx += dx * mv; View.look.tz += dz * mv; View.clampLook(); }
+      if (drag) glide = null; if (glide) { pan(glide.x * dt, glide.y * dt); const f = Math.exp(-dt * (4 + (1 - tune.glide) * 30)); glide.x *= f; glide.y *= f; if (Math.hypot(glide.x, glide.y) < 30) glide = null; }
+      const mv = View.look.d * tune.pan_speed * dt; let dx = (down.has('ArrowRight') ? 1 : 0) - (down.has('ArrowLeft') ? 1 : 0), dz = (down.has('ArrowDown') ? 1 : 0) - (down.has('ArrowUp') ? 1 : 0);
+      if (mouse.in && !touch && !drag) { const m = mouse.over ? tune.edge_zone : 6; if (mouse.x < m) dx--; if (mouse.x > innerWidth - m) dx++; if (mouse.y < m) dz--; if (mouse.y > innerHeight - m) dz++; } if (dx || dz) { const n = dx && dz ? .75 : 1; View.look.tx += dx * mv * n; View.look.tz += dz * mv * n; View.clampLook(); }
       for (let i = 0; i < speed && !state.over; i++) Sim.step(dt); hear(); for (const id of ui.sel) if (!Sim.get(id)) { ui.sel.delete(id); Hud.refresh(true); }
       if (state.over && !state.endT) { state.endT = .001; ui.open = true; } if (state.endT) { state.endT += dt; if (state.endT > 2.4) { scene = state.over === 'win' ? 'results' : 'over'; plays++; try { localStorage.setItem('beacon-plays', plays); } catch { /* no storage */ } Hud.finish(); Hud.screen(); } }
       Hud.tick(dt);
     },
     draw() {
       if (ui.placing) { if (!touch) { const g = View.ground(mouse.x, mouse.y), p = Sim.snap(ui.placing, g.x, g.z); ui.ghost = { k: ui.placing, ...p, ok: Sim.canPlace(ui.placing, p.x, p.z) }; } } else ui.ghost = null;
-      if (!touch && mouse.in && !drag) { const e = under(mouse.x, mouse.y); ui.hover = e && (e.w || KINDS[e.k]) ? e.id : 0; cv.style.cursor = ui.mode === 'attack' ? 'crosshair' : ui.placing ? 'copy' : e && e.side === 1 && ents().some(u => !u.w && !u.side) ? 'crosshair' : ui.hover ? 'pointer' : 'default'; } else ui.hover = 0;
+      if (!touch && mouse.in && mouse.over && !drag) { const e = under(mouse.x, mouse.y); ui.hover = e ? e.id : 0; cv.style.cursor = ui.mode === 'attack' ? 'crosshair' : ui.placing ? 'copy' : e && e.side === 1 && ents().some(u => !u.w && !u.side) ? 'crosshair' : ui.hover ? 'pointer' : 'default'; } else ui.hover = 0;
       View.draw(state, ALPHA, ui, vt); Hud.map();
     },
   },

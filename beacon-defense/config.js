@@ -6,6 +6,9 @@
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 }, // master volume
+  pan_speed: { value: 1.35, min: 0.3, max: 4, step: 0.05 }, // camera speed by keys and screen edge
+  edge_zone: { value: 22, min: 4, max: 80, step: 1 }, // pixels from the edge where the pointer moves the camera
+  glide: { value: 0.9, min: 0, max: 1, step: 0.05 }, // how far a flicked finger lets the camera run on
 
   // Economy. Resources are rice and wood; times in seconds. Both sides use the same values.
   start_rice: { value: 150, min: 37.5, max: 600, step: 1 }, // rice at the start

@@ -11,6 +11,7 @@ const Hud = (() => {
     sword: svg('<path d="M19 3l2 2-10 11-3-3z" fill="#e8ecf6"/><path d="M6 12l6 6-1.500 1.500-2.300-2L5 21l-2-2 3.500-3.200-2-2.300z" fill="#d9a24e"/>', 'big'), boot: svg('<path d="M8 3h6v9l6 4v4H6V8z" fill="#c98a4e"/><path d="M6 18h14v3H6z" fill="#5b3a28"/>', 'big'), stop: svg('<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z" fill="#d8432f"/><path d="M7 10.500h10v3H7z" fill="#fff"/>', 'big'), flag: svg('<path d="M6 2h2v20H6z" fill="#c98a4e"/><path d="M8 3h12l-3 4 3 4H8z" fill="#ffd23e"/>', 'big'),
     pause: svg('<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>'), on: svg('<path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path d="M16 8.500c2 2 2 5 0 7M18.500 6c3.500 3.500 3.500 8.500 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>'), off: svg('<path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'),
   };
+  I.full = svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>');
   const ARM = svg('<path d="M12 2l8 3v7c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V5z" fill="#5f7fc4"/><path d="M12 5l5 2v5c0 3.500-2 5.800-5 7z" fill="#a9b4c4"/>', 'big'), UPI = { atk: I.sword, arm: ARM };
   let shade = null, guide = 0, stepN = 0; try { guide = Math.min(3, +localStorage.getItem('beacon-guide') || 0); } catch { /* no storage */ }
   let pic = {}, base = null, task = 0, seen = {}, toastT = 0, tickT = 0, mapT = 0, best = null; const last = {};
@@ -37,13 +38,29 @@ const Hud = (() => {
     if (BUILDS[b.k].up) Object.keys(UPS).forEach((k, i) => { const n = state.up[0][k], full = n >= tune.up_max, busy = state.builds.some(x => !x.side && x.queue.some(q => q.k === k)); out.push({ key: 'QW'[i], act: 'train:' + k, name: `${UPS[k].name} ${Math.min(n + 1, tune.up_max)}`, icon: img(k), cost: full ? '<span class="cost need">다 했어요</span>' : busy ? '<span class="cost need">강화하는 중</span>' : cost(k), off: full || busy || !Sim.canPay(k) }); });
     return out;
   }
+  const doing = u => { // what one of ours is about, in words
+    const o = u.o, t = Sim.get(o.t === 'gather' ? o.node : o.id); if (o.t === 'gather') return o.res === 'wood' ? '나무를 하는 중' : '쌀을 거두는 중';
+    if (o.t === 'build' && t) return t.prog < 1 ? `${jo(nameOf(t.k), '을', '를')} 짓는 중` : `${jo(nameOf(t.k), '을', '를')} 고치는 중`; if (o.t === 'attack' && t) return `${jo(nameOf(t.k), '을', '를')} 공격하는 중`; if (u.target) return '싸우는 중'; if (o.aim) return '봉화대로 가는 중'; return o.t === 'move' ? '이동하는 중' : o.t === 'amove' ? '싸우며 나아가는 중' : KINDS[u.k].role === 'work' ? '쉬는 중' : '지키는 중';
+  };
+  const life = (n, max, c = '') => `<div class="life ${c}"><i style="width:${Math.max(0, Math.min(100, n / max * 100)).toFixed(0)}%"></i></div>`;
+  function thing(e) { // a tree, a field or a beacon that was clicked
+    const hands = state.units.filter(u => !u.side && u.o.t === 'gather' && u.o.node === e.id).length;
+    if (e.k === 'beacon') return `<div id="who"><span class="big">${I.fire}</span><div><b>${e.name}</b><small>${e.lit ? '불이 타고 있어요. 멀리까지 보여요' : '병사를 보내 불을 올리면 멀리까지 보여요'}</small></div></div>`; const tree = e.k === 'tree', max = tree ? tune.tree_wood : tune.paddy_rice;
+    return `<div id="who"><span class="big">${tree ? I.wood : I.rice}</span><div><b>${tree ? '나무' : '논'}</b> <span id="hp">${Math.ceil(e.left)}/${max}</span>${life(e.left, max, 'gold')}<small>${hands ? `일꾼 ${hands}명이 일하고 있어요` : '일하는 사람이 없어요'}${tree ? '' : ` · 자리 ${tune.paddy_slots}`}</small></div></div>`;
+  }
   function who() {
-    const es = ents(); if (!es.length) return ''; if (es.length === 1) { const e = es[0], n = (e.w ? BUILDS : KINDS)[e.k].name; return `<div id="who">${img(e.k)}<div><b>${n}</b> <span id="hp">${Math.ceil(e.hp)}/${Math.round(e.max)}</span><small>${e.w && e.prog < 1 ? '짓는 중이에요. 일꾼이 붙어 있어야 해요' : ABOUT[e.k]}</small></div></div>`; }
-    const c = {}; es.forEach(e => c[e.k] = (c[e.k] || 0) + 1); return `<div id="who"><div class="many">${Object.entries(c).map(([k, n]) => `<span>${img(k)}${n}</span>`).join('')}</div></div>`;
+    const es = ents(); if (!es.length) { const e = ui.look && Sim.get(ui.look); if (e) return thing(e); return touch ? '' : '<div id="who"><small>사람, 건물, 나무, 논을 누르면 여기에 정보가 나와요</small></div>'; }
+    if (es.length === 1) {
+      const e = es[0], own = !e.side, up = state.up[e.side], more = e.w ? '' : `<small class="nums">공격 ${(tune[e.k + '_dmg'] * (1 + up.atk * tune.up_step)).toFixed(0)}${up.arm ? ` · 갑옷 ${up.arm}단계` : ''}${own ? ` · <b class="do">${doing(e)}</b>` : ''}</small>`;
+      return `<div id="who">${img(e.k)}<div><b>${nameOf(e.k)}</b> <span id="hp">${Math.ceil(e.hp)}/${Math.round(e.max)}</span>${life(e.hp, e.max, e.side ? 'foe' : '')}${more}<small>${e.w && e.prog < 1 ? `짓는 중이에요 ${Math.floor(e.prog * 100)}%. 일꾼이 붙어 있어야 해요` : ABOUT[e.k]}</small></div></div>`;
+    }
+    const c = {}; es.forEach(e => c[e.k] = (c[e.k] || 0) + 1); const d = {}; es.forEach(e => { if (!e.w && !e.side) { const k = doing(e); d[k] = (d[k] || 0) + 1; } }); const say = Object.entries(d).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => `${n}명 ${k}`).join(' · ');
+    return `<div id="who"><div><div class="many">${Object.entries(c).map(([k, n]) => `<span>${img(k)}${n}</span>`).join('')}</div>${say ? `<small class="do">${say}</small>` : ''}</div></div>`;
   }
   function dock() {
     const w = who(), l = commands(), b = ents().find(e => e.queue && e.queue.length && !e.side), q = b ? `<div id="queue">${b.queue.map((q, i) => `<button data-act="cancel:${i}" aria-label="${nameOf(q.k)} 취소">${img(q.k)}${i ? '' : '<i></i>'}</button>`).join('')}</div>` : '';
-    if (put('dock', w + q + (l.length ? `<div id="cmds">${l.map(c => `<button class="cmd${c.on ? ' on' : ''}${c.off ? ' off' : ''}${c.mouse ? ' mouse' : ''}" data-act="${c.act}">${c.key ? `<kbd>${c.key}</kbd>` : ''}${c.icon}${c.name}${c.cost || ''}</button>`).join('')}</div>` : ''))) el('ui').style.setProperty('--dock', el('dock').offsetHeight + 'px');
+    const a = put('info', w + q), c = put('cmds', l.map(c => `<button class="cmd${c.on ? ' on' : ''}${c.off ? ' off' : ''}${c.mouse ? ' mouse' : ''}" data-act="${c.act}">${c.key ? `<kbd>${c.key}</kbd>` : ''}${c.icon}${c.name}${c.cost || ''}</button>`).join('')); el('dock').classList.toggle('none', !w && !l.length);
+    if (a || c) { const h = el('dock').offsetHeight; el('ui').style.setProperty('--dock', h + 'px'); View.look.lift = Math.max(1.5, h / 2 / View.unitPx() / .8); }
     const bar = b && el('queue')?.querySelector('i'); if (bar) bar.style.width = Math.min(100, b.qt / Sim.timeOf(b.queue[0].k) * 100) + '%';
   }
   function quick() {
@@ -86,9 +103,9 @@ const Hud = (() => {
     const S_ = Sim.lastCall(); if (S_ && S.t - S_.t < 6) { const f = (S.t * 1.4) % 1; x.beginPath(); x.arc(S_.x * k, S_.z * k, 8 + f * 34, 0, 7); x.lineWidth = 5; x.strokeStyle = `rgba(255,74,74,${1 - f})`; x.stroke(); }
     const q = [[0, 0], [innerWidth, 0], [innerWidth, innerHeight], [0, innerHeight]].map(p => View.ground(...p)); x.beginPath(); q.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p.x * k, p.z * k)); x.closePath(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
   }
-  const sys = () => put('sys', `<button class="sq${speed > 1 ? ' on' : ''}" data-act="speed" aria-label="빠르기">${speed}배</button><button class="sq" data-act="mute" aria-label="소리">${muted ? I.off : I.on}</button><button class="sq" data-act="pause" aria-label="잠깐 멈춤">${I.pause}</button>`);
+  const sys = () => put('sys', `${document.fullscreenEnabled ? `<button class="sq wide${document.fullscreenElement ? ' on' : ''}" data-act="full" aria-label="전체 화면">${I.full}</button>` : ''}<button class="sq${speed > 1 ? ' on' : ''}" data-act="speed" aria-label="빠르기">${speed}배</button><button class="sq" data-act="mute" aria-label="소리">${muted ? I.off : I.on}</button><button class="sq" data-act="pause" aria-label="잠깐 멈춤">${I.pause}</button>`);
   const LV = [['쉬움', '느긋하게'], ['보통', '팽팽하게'], ['어려움', '몰아쳐요']], builds = () => `<div class="lv gd">${GUIDES.map((g, i) => `<button class="${i === guide ? 'on' : ''}" data-act="guide:${i}" aria-pressed="${i === guide}">${g.name}<small>${g.hint}</small></button>`).join('')}</div>`, levels = () => `<div class="lv">${LV.map(([a, b], i) => `<button class="${i === level ? 'on' : ''}" data-act="level:${i}" aria-pressed="${i === level}">${a}<small>${b}</small></button>`).join('')}</div>`;
-  const how = () => touch ? `<dl class="how"><dt>톡 누르기</dt><dd>고르기, 고른 뒤에는 명령</dd><dt>끌기 · 두 손가락</dt><dd>둘러보기 · 확대</dd><dt>묶어 선택</dt><dd>누르고 화면을 끌면 여럿을 골라요</dd></dl>` : `<dl class="how"><dt>왼쪽 클릭 · 끌기</dt><dd>고르기 · 여럿 고르기</dd><dt>오른쪽 클릭</dt><dd>이동, 공격, 캐기, 짓기</dd><dt>A · Q W E R Z X C</dt><dd>공격 이동 · 명령 단추</dd><dt>화살표 · 휠</dt><dd>둘러보기 · 확대</dd><dt>Ctrl+1~5 · Space</dt><dd>부대 지정 · 공격받는 곳 보기</dd></dl>`;
+  const how = () => touch ? `<dl class="how"><dt>톡 누르기</dt><dd>고르기, 고른 뒤에는 명령</dd><dt>끌기 · 두 손가락</dt><dd>둘러보기 · 확대</dd><dt>묶어 선택</dt><dd>누르고 화면을 끌면 여럿을 골라요</dd></dl>` : `<dl class="how"><dt>왼쪽 클릭 · 끌기</dt><dd>고르기 · 여럿 고르기</dd><dt>오른쪽 클릭</dt><dd>이동, 공격, 캐기, 짓기</dd><dt>A · Q W E R Z X C</dt><dd>공격 이동 · 명령 단추</dd><dt>화살표 · 화면 끝</dt><dd>둘러보기 (트랙패드는 두 손가락)</dd><dt>휠 · 작은 지도</dt><dd>확대 · 바로 가기</dd><dt>Ctrl+1~5 · Space</dt><dd>부대 지정 · 공격받는 곳 보기</dd></dl>`;
   const tri = () => `<div class="tri"><span>${img('spear')}창병이 ${img('fox')}빠른 적을</span><span>${img('horse')}기마병이 ${img('sling')}쏘는 적을</span><span>${img('archer')}궁수가 ${img('club')}걷는 적을 이겨요</span></div>`;
   const stats = () => `<div class="stats"><div><b>${mmss(state.t)}</b>걸린 시간</div><div><b>${state.kills}</b>물리친 도깨비</div><div><b>${state.trained}</b>기른 사람</div><div><b>${Math.round(state.gathered)}</b>모은 자원</div></div>`;
   function finish() { const k = 'beacon-best2-' + state.level; best = null; if (state.over !== 'win') return; try { const b = +localStorage.getItem(k) || 0; if (!b || state.t < b) { localStorage.setItem(k, state.t.toFixed(1)); best = '새 기록!'; } else best = `최고 기록 ${mmss(b)}`; } catch { /* no storage */ } }
