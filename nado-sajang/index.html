@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
-<!-- Question: 패키지를 짜고 분기 실적을 받아보는 일이 40분기 내내 "한 분기만 더"를 부르는가? -->
+<!-- Question: 어떤 업종이든 회사 하나를 진짜처럼 굴리는 일이 40분기 내내 "한 분기만 더"를 부르는가? -->
 <!-- Date: 2026-12-27 -->
 <html lang="ko">
 <head>
@@ -18,38 +18,31 @@
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="agenda.js"></script>
+<script>const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value</script>
+<script src="sim.js"></script>
 <script src="art.js"></script>
-<script src="board.js"></script>
-<script src="finance.js"></script>
+<script src="city.js"></script>
+<script src="ui.js"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
 const params = new URLSearchParams(location.search);
-const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const TITLE = '나도 사장할래';
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
-let seed;
-function rng() { // mulberry32; every gameplay random call reads this, never Math.random
-  seed = (seed + 0x6D2B79F5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
+const rng = () => Sim.rng(S); // every gameplay random call is seeded, and the seed is part of the save
 const events = []; // window.game.events: anything the game wants a run to see
 const upright = matchMedia('(max-width: 900px) and (orientation: portrait)'), phone = () => upright.matches; // a phone held upright; style.css has the same line
-const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sum = (a, f) => a.reduce((n, x) => n + f(x), 0), pick = a => a[Math.floor(rng() * a.length)];
-function won(v, sign) { // 만원 to words: 1억 2,300만원
-  const a = Math.round(Math.abs(v)), e = Math.floor(a / 10000), m = a % 10000, s = Math.round(v) < 0 ? '-' : sign && a ? '+' : '';
-  return s + (e ? `${e.toLocaleString()}억${m ? ' ' + m.toLocaleString() + '만' : ''}원` : `${m.toLocaleString()}만원`);
-}
+const $ = id => document.getElementById(id);
 
 // ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
 const down = new Set(), hit = new Set();
 const pressed = code => hit.has(code); // true for one step after the key goes down
 addEventListener('keydown', e => {
   startAudio();
+  if (e.target.type === 'text') { if (e.code === 'Enter' && !e.isComposing) { e.target.blur(); } return; } // typing a name
   if (!e.repeat) { down.add(e.code); hit.add(e.code); }
   if (e.code === 'Space' || e.code === 'Enter' || (e.code.startsWith('Arrow') && e.target.type !== 'range')) e.preventDefault();
 });
@@ -83,337 +76,127 @@ const sfx = {
   sad: () => [392, 330, 262].forEach((f, i) => tone(f, .35, 'triangle', .22, i * .16)),
 };
 
-// ---- The company: state and rules ---------------------------------------------------------
-let scene, state, vt = 0, dirty = true, tab = 'pkg', maker = null, ask = '', speed = 1, toastT = 0;
-const SAVE = 'nado-sajang-v2';
-const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch { /* no storage: play on without a save */ } } };
-let plays = 0; try { plays = +localStorage.getItem(SAVE + '-plays') || 0; } catch { /* no storage */ }
-const ledger = () => ({ rev: 0, cost: 0, wage: 0, rent: 0, exec: 0, dept: 0, int: 0, web: 0, dep: 0, etc: 0, bonus: 0, rnd: 0, rdc: 0, fac: 0, projc: 0, bor: 0, rep: 0, cap: 0, deals: 0, people: 0, visitors: 0, sat: 0, lost: { wait: 0, price: 0, taste: 0, think: 0 }, reviews: [], launched: 0 });
-const yearOf = q => Math.floor(q / 4), rentOf = l => tune['rent_' + l], assets = s => s.cash + s.fixed - s.debt, last = s => s.hist[s.hist.length - 1];
-const profitOf = l => l.rev + l.bonus - l.cost - l.wage - l.rent - l.exec - l.dept - l.rnd - l.int - l.dep - l.etc;
-const fixedCost = s => sum(s.staff, x => x.wage) + rentOf(s.level) + Board.payAll(s) + Board.deptAll(s) + Tech.expense(s) + Board.interest(s);
-const maxPkgs = s => Math.min(6, 2 + s.staff.filter(x => x.role === 'plan').length);
-const wageFor = (sk, q) => { const v = Object.values(sk).sort((a, b) => b - a); return Math.round((tune.wage_base + tune.wage_skill * v[0] + 25 * (v[1] + v[2])) * (1 + tune.wage_raise) ** yearOf(q) / 10) * 10; };
-function makeStaff(s, main) {
-  const sk = {}; for (const r in ROLES) sk[r] = +(r === main ? clamp(2 + rng() * 2 + s.level * .25, 1, 5) : .8 + rng() * 1.5).toFixed(1);
-  return { id: s.id++, name: pick(LAST) + pick(FIRST), role: main, sk, wage: wageFor(sk, s.q) };
-}
-const newCands = s => { const extra = pick(Object.keys(ROLES)); return [...Object.keys(ROLES), ...(s.level > 1 ? [extra] : [])].map(r => makeStaff(s, r)); };
-function reset() {
-  seed = Number(params.get('seed')) || CONFIG.seed + plays * 7919; const s = state = { phase: 'plan', t: 0, q: 0, cash: tune.start_cash, rep: tune.start_rep, level: 0, fixed: 500, id: 1, staff: [], cands: [], pkgs: [], open: ['jeju', 'osaka'], trend: 'nature', trendLeft: 3, next: 'food', event: null, led: ledger(), hist: [], neg: 0, yearRev: 0, lastYear: 0, run: null, report: null, gained: '', intan: 0, paid: tune.start_cash + 500, openCash: tune.start_cash, ...Board.fresh(), ...Tech.fresh() }; Books.open = null;
-  s.staff.push({ id: s.id++, name: '김하늘', role: 'sales', sk: { sales: 2.6, plan: 1.6, guide: 1.5 }, wage: 650 }); s.cands = newCands(s); Board.start(s);
-  s.goal = { k: 'deals', n: 4 }; s.yearGoal = tune.year_goal; maker = null; tab = 'org'; speed = 1; dirty = true; View.clearFx();
-}
-const abroad = (s, d) => d === 'jeju' ? 1 : (s.event?.mod?.abroad || 1);
-const costOf = (s, p) => { const D = DESTS[p.dest]; return Math.round((D.fare * abroad(s, p.dest) + D.stay * HOTELS[p.hotel].k * p.nights * abroad(s, p.dest) + D.act * (p.nights + 1)) * Board.cost(s)); };
-const feeOf = p => Math.round((tune.launch_fee + DESTS[p.dest].fare * 1.5) / 10) * 10;
-const qualityNow = s => { const v = s.staff.filter(x => x.role === 'plan').map(x => x.sk.plan).sort((a, b) => b - a); return v.length ? clamp(.38 + .1 * v[0] + .03 * (v.length - 1), 0, 1) : .4; };
-const themeFit = (p, g) => sum(p.themes, t => DESTS[p.dest].aff[t] * (g ? .45 + .55 * g.taste[t] : 1)) / p.themes.length;
-function appeal(s, p, g) { // how much one customer kind wants this package now; 0 is a coin flip against leaving
-  const over = Math.max(-.15, p.price / costOf(s, p) - tune.fair_markup), m = s.event?.mod;
-  return tune.base_appeal + Board.appeal(s) + 1.9 * themeFit(p, g) + .5 * (1 - Math.abs(p.hotel - g.hotel) / 3) + .4 * (1 - Math.abs(p.nights - g.nights) / 5) + 1.3 * (DESTS[p.dest].sea[s.q % 4] - 1)
-    + (p.themes.includes(s.trend) ? tune.trend_bonus : 0) + 1.2 * (p.quality - .5) + 1.8 * (p.fresh - 1) + (m?.dest?.[p.dest] || 0) + (m?.hot && s.event.dest === p.dest ? m.hot : 0) - g.sense * tune.price_sense * over;
-}
-const wealth = (s, g) => g.budget * (1 + s.rep / 150) * (s.event?.mod?.budget || 1);
-const satOf = (s, p, guide) => clamp(.2 + Board.sat(s) + .26 * p.quality + .07 * p.hotel + (guide ? .13 + .05 * guide.sk.guide : 0) + .14 * themeFit(p) - .4 * Math.max(0, p.price / costOf(s, p) - tune.fair_markup), 0, 1);
-const buyShare = (s, p, k) => { const g = SEGS[k], can = clamp((1.5 - p.price / wealth(s, g)) / .8, 0, 1); return can / (1 + Math.exp(-appeal(s, p, g))); };
-const guideCap = (s, g) => (tune.guide_teams + 1.2 * g.sk.guide) * (s.event?.guides || 1);
-function pay(v) { const s = state; if (s.cash < v) { toast(`현금이 ${won(v - s.cash)} 모자라요`); sfx.no(); return false; } s.cash -= v; return true; }
+// ---- State, save ----------------------------------------------------------------------------
+let S, scene, vt = 0, dirty = true, speed = 1, toastT = 0, weekT = 0;
+const SAVE = 'nado-sajang-v3'; // the older travel-agency game in classic/ keeps its own save, v2
+const store = { get() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 3 && s.divs?.length && INDS[s.divs[0].ind] && Number.isFinite(s.cash) ? s : null; } catch { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch { /* no storage: play on without a save */ } } };
+let saved = store.get(), plays = 0; try { plays = +localStorage.getItem(SAVE + '-plays') || 0; } catch { /* no storage */ }
+function save() { if (scene === 'play') store.set(S); }
 function toast(t) { $('toast').textContent = t; $('toast').className = 'on'; toastT = 2.6; }
+function no(t) { toast(t); sfx.no(); }
+function resetUI() { Object.assign(U, { tab: 'prod', cur: 0, maker: null, book: null, an: null, ask: '', make: null }); weekT = 0; speed = 1; City.clearFx(); dirty = true; }
 
-const goalText = g => ({ deals: `계약 ${g.n}건 따내기`, sat: `평균 만족도 ${g.n}점 넘기기`, profit: g.n < 0 ? `겨울 적자 ${won(-g.n)} 안으로 막기` : `분기 이익 ${won(g.n)} 넘기기`, launch: '새 패키지 내거나 새단장하기' })[g.k];
-function goalNow(s) { const l = s.led, r = s.phase === 'report' ? 1 : 0, fixed = r ? 0 : fixedCost(s) + s.fixed * tune.depreciation; return { deals: l.deals, sat: l.deals ? Math.round(l.sat / l.deals * 100) : 0, profit: Math.round(profitOf(l) - fixed), launch: l.launched }[s.goal.k]; }
-function nextGoal(s) {
-  const p = last(s); if (s.q === 3) return { k: 'profit', n: -500 };
-  const o = [{ k: 'deals', n: Math.ceil(p.deals * (s.q % 4 === 3 ? .85 : 1.12)) + 1 }, { k: 'sat', n: clamp(p.sat + 5, 55, 90) }, { k: 'profit', n: Math.max(200, Math.round(p.profit * (s.q % 4 === 3 ? .6 : 1.15) / 100) * 100) }, { k: 'launch', n: 1 }];
-  return pick(o.filter(x => x.k !== s.goal.k));
+// ---- What the player can press ----------------------------------------------------------------
+const poor = c => { if (S.cash >= c) return false; no(`현금이 ${won(c - S.cash)} 모자라요`); return true; };
+const freeName = d => { const used = d.prods.map(p => p.name), L = INDS[d.ind].names, b = L.find(n => !used.includes(n) && !(U.maker?.seen || []).includes(n)); return b || L[(S.id + (U.maker?.seen?.length || 0)) % L.length] + ' ' + (2 + S.id % 8); };
+function taste(d, tier) { // points spread the way the likeliest buyers of this grade would spread them
+  const w = [0, 0, 0, 0]; INDS[d.ind].segs.forEach(s => { const near = Math.exp(-(((s[4] - TIER.price[tier]) / .45) ** 2)) * s[1]; Sim.taste(d, s).forEach((x, i) => w[i] += x * near); }); const t = sum(w), p = w.map(x => Math.min(6, Math.floor(x / t * 10))), r = w.map((x, i) => [x / t * 10 - p[i], i]).sort((a, b) => b[0] - a[0]); let left = 10 - sum(p); for (let i = 0; left > 0; i = (i + 1) % 4) if (p[r[i][1]] < 6) { p[r[i][1]]++; left--; } return p;
 }
-const goalPrize = s => Math.round(tune.goal_prize * OFFICES[s.level].draw ** 2 / 10) * 10;
-const gradeOf = s => { const a = assets(s); return a >= tune.grade_4 && s.rep >= tune.grade_4_rep ? 3 : a >= tune.grade_3 ? 2 : a >= tune.grade_2 ? 1 : 0; };
-
-function rollEvent(s) {
-  s.event = null; if (s.q < 1 || rng() > tune.event_chance) return; const e = pick(EVENTS.filter(x => (!x.seasons || x.seasons.includes(s.q % 4)) && s.q >= (x.minq || 0) && x.id !== s.lastEvent && (x.id !== 'corp' || s.staff.some(y => y.role === 'guide')))); s.lastEvent = e.id;
-  const ev = s.event = { id: e.id, title: e.title, text: e.text, mod: e.mod, choices: e.choices, k: Math.round(OFFICES[s.level].draw ** 2 * 10) / 10 };
-  if (e.id === 'drama') { ev.dest = pick(s.open); ev.text = e.text.replace('{d}', DESTS[ev.dest].name); }
-  if (e.rep) s.rep = clamp(s.rep + e.rep, 0, 100);
-  if (e.id === 'poach') { const b = [...s.staff].sort((a, c) => c.sk[c.role] - a.sk[a.role])[0]; if (!b) { s.event = null; return; } ev.staff = b.id; ev.text = e.text.replace('{s}', b.name); }
-  if (e.id === 'corp') ev.money = Math.round(700 * ev.k / 10) * 10; if (e.id === 'tv') ev.money = Math.round(450 * ev.k / 10) * 10;
-}
-function choose(i) {
-  const s = state, e = s.event; if (!e?.choices || e.done !== undefined) return;
-  if (e.id === 'corp' && !i) { s.cash += e.money; s.led.bonus += e.money; e.guides = .5; }
-  if (e.id === 'tv' && !i) { if (!pay(e.money)) return; s.led.etc += e.money; s.rep = clamp(s.rep + 7, 0, 100); }
-  if (e.id === 'poach') { const b = s.staff.find(x => x.id === e.staff); if (!i) b.wage = Math.round(b.wage * 1.2 / 10) * 10; else s.staff = s.staff.filter(x => x !== b); }
-  e.done = i; sfx.click(); save(); dirty = true;
-}
-function save() { const { run, report, ...s } = state; store.set({ s, seed }); }
-
-// ---- A quarter running --------------------------------------------------------------------
-function startQuarter() {
-  const s = state; if (s.phase !== 'plan' || s.partner.length || s.meet) return; if (!s.pkgs.length) { openMaker(); return; }
-  if (s.event?.choices && s.event.done === undefined) { toast('먼저 제안에 답해 주세요'); if (phone()) acts.tab('news'); dirty = true; return; }
-  if (!s.staff.some(x => x.role === 'sales')) { toast('손님을 맞을 상담 직원이 필요해요'); tab = 'staff'; dirty = true; sfx.no(); return; }
-  maker = null; ask = ''; const T = tune.quarter_seconds, o = OFFICES[s.level];
-  const n = Math.max(3, Math.round(tune.arrivals * (.55 + s.rep / 70) * [1.08, 1.15, 1, tune.winter_demand][s.q % 4] * o.draw * (s.event?.mod?.arrivals || 1) * Board.arrivals(s) * (.95 + rng() * .1)));
-  s.run = { t: 0, T, visitors: [], tours: {}, load: {}, due: Array.from({ length: n }, (_, i) => (i + rng() * .8) / n * T * .86 + .2), web: Array.from({ length: Math.round(n * Board.online(s)) }, (_, i, a) => (i + rng() * .8) / Math.max(1, n * Board.online(s)) * T * .9 + .5) }; for (const p of s.pkgs) Object.assign(p, { sold: 0, rev: 0, sat: 0 });
-  s.phase = 'run'; dirty = true; sfx.bell();
-}
-function spawn(s) {
-  const o = OFFICES[s.level]; let r = rng() * 100, k = 'youth'; for (const x in SEGS) { if ((r -= SEGS[x].w) < 0) { k = x; break; } } const g = SEGS[k];
-  s.led.visitors++; s.run.visitors.push({ id: s.id++, seg: k, party: g.party[0] + Math.floor(rng() * (g.party[1] - g.party[0] + 1)), budget: wealth(s, g) * (.7 + .8 * rng()), x: o.w / 2 + 3.4, z: o.d / 2 + 1.9, face: 0, st: 'queue', wait: 0, path: [[o.w / 2 + 1.6, o.d / 2 - 1.3]] });
-}
-function leave(s, v, why, say) { const o = OFFICES[s.level]; v.st = 'leave'; v.staff = 0; v.path = [[v.x, 2.4], [o.w / 2 + 1.4, o.d / 2 - 1.8], [o.w / 2 + 2.2, o.d / 2 + 3.4]]; if (why) { s.led.lost[why]++; View.float(say, INK, v.x, 2.5, v.z); } }
-function choosePkg(s, g, budget, bonus) { // the package this customer likes best, or none
-  const noise = () => -Math.log(-Math.log(clamp(rng(), 1e-6, 1 - 1e-6))); let best = null, bu = noise(), top = null, tu = -99;
-  for (const p of s.pkgs) { const n = noise(); if (p.price > budget) continue; const u = appeal(s, p, g) + bonus; if (u > tu) { tu = u; top = p; } if (u + n > bu) { bu = u + n; best = p; } } return { best, top };
-}
-function serve(s, v) {
-  const seller = s.staff.find(x => x.id === v.staff), g = SEGS[v.seg], { best, top } = choosePkg(s, g, v.budget, (seller.sk.sales - 3) * .15);
-  if (!best) { if (!top) leave(s, v, 'price', '예산을 넘어요'); else if (top.price / costOf(s, top) > tune.fair_markup + .15) leave(s, v, 'price', '좀 비싸네요'); else if (themeFit(top, g) < .55) leave(s, v, 'taste', '취향이 아니에요'); else leave(s, v, 'think', '더 생각해 볼게요'); return; }
-  deal(s, best, v.seg, v.party, v.x, v.z); leave(s, v);
-}
-function webOrder(s) { // an app order: no counter, no queue
-  const r = rng() * 100; let a = 0, k = 'youth'; for (const x in SEGS) { a += SEGS[x].w; if (r < a) { k = x; break; } } const g = SEGS[k], { best } = choosePkg(s, g, wealth(s, g) * (.7 + .8 * rng()), 0);
-  if (best) { s.led.web++; deal(s, best, k, g.party[0] + Math.floor(rng() * (g.party[1] - g.party[0] + 1)), -OFFICES[s.level].w / 2 + 2, 1.5, '앱 예약 '); }
-}
-function deal(s, best, seg, party, x, z, tag = '') {
-  const n = party * tune.people_per_party, cost1 = costOf(s, best), rev = best.price * n, cost = cost1 * n, r = s.run, l = s.led;
-  const gd = s.staff.filter(x => x.role === 'guide' && (r.load[x.id] || 0) + 1 <= guideCap(s, x)).sort((a, b) => b.sk.guide - a.sk.guide)[0]; if (gd) { r.load[gd.id] = (r.load[gd.id] || 0) + 1; r.tours[gd.id] = r.t + 3; }
-  const sat = clamp(satOf(s, best, gd) + (rng() - .5) * .12, 0, 1); s.cash += rev - cost; l.rev += rev; l.cost += cost; l.deals++; l.people += n; l.sat += sat; best.sold++; best.rev += rev - cost; best.sat += sat;
-  const c = [[gd ? 'guide' : 'noguide', gd ? .5 : .9], [best.quality > .62 ? 'plan' : 'noplan', Math.abs(best.quality - .55) * 2], [best.hotel >= 2 ? 'hotel' : best.hotel === 0 ? 'nohotel' : '', .55], [best.price / cost1 > tune.fair_markup + .12 ? 'price' : best.price / cost1 < tune.fair_markup - .05 ? 'value' : '', .6]].filter(x => x[0]);
-  c.forEach(x => x[1] *= rng() + .3); c.sort((a, b) => b[1] - a[1]); l.reviews.push({ d: best.dest, seg, sat: Math.round(sat * 100), text: pick(REVIEWS[c[0][0]]) });
-  View.float(tag + '+' + won(rev - cost), tag ? MINT : ORANGE, x, 2.5, z); View.fly(best.dest); sfx.coin(); if (!s.goal.rang && s.goal.k === 'deals' && l.deals >= s.goal.n) { s.goal.rang = 1; sfx.goal(); toast('이번 분기 목표 달성!'); }
-}
-function runStep(s, dt) {
-  const r = s.run, o = OFFICES[s.level], L = layout(s.level, s.staff); r.t += dt;
-  while (r.due.length && r.due[0] <= r.t) { r.due.shift(); spawn(s); }
-  while (r.web.length && r.web[0] <= r.t) { r.web.shift(); webOrder(s); }
-  const queue = r.visitors.filter(v => v.st === 'queue'), head = Math.min(o.w / 2 - 3.4, 2.4);
-  if (r.t < r.T) for (const st of s.staff) if (st.role === 'sales' && queue.length && !r.visitors.some(v => v.staff === st.id)) { const v = queue.shift(); v.st = 'go'; v.staff = st.id; v.path = [[L[st.id].x, 2.6], [L[st.id].x, L[st.id].z + 1.65]]; }
-  queue.forEach((v, i) => {
-    const x = head + i * 1.05; if (!v.in && v.path.length === 0) v.in = 1; if (v.in || x > o.w / 2 + 1) v.path = [[x, o.d / 2 - 1.3]]; v.wait += dt;
-    if (v.wait > tune.patience) leave(s, v, 'wait', '너무 기다렸어요'); else if (r.t >= r.T) leave(s, v);
-  });
-  for (const v of r.visitors) {
-    v.moving = false; let go = tune.walk_speed * dt;
-    while (go > 0 && v.path.length) { const [x, z] = v.path[0], dx = x - v.x, dz = z - v.z, d = Math.hypot(dx, dz); if (d > .02) { v.moving = true; v.face = Math.atan2(dx, dz); } if (d <= go) { v.x = x; v.z = z; v.path.shift(); go -= d; } else { v.x += dx / d * go; v.z += dz / d * go; go = 0; } }
-    if (v.st === 'queue' && !v.moving) v.face = Math.PI;
-    if (v.st === 'go' && !v.path.length) { v.st = 'talk'; const sk = s.staff.find(x => x.id === v.staff).sk.sales; v.talk = v.need = tune.service_time * Board.service(s) / (.55 + .15 * sk); v.face = Math.PI; }
-    if (v.st === 'talk' && (v.talk -= dt) <= 0) serve(s, v);
-  }
-  r.visitors = r.visitors.filter(v => v.st !== 'leave' || v.path.length);
-  if (r.t >= r.T && !r.visitors.some(v => v.st !== 'leave')) endQuarter(s);
-}
-function endQuarter(s) {
-  const l = s.led; l.wage = sum(s.staff, x => x.wage); l.rent = rentOf(s.level); l.exec = Board.payAll(s); l.dept = Board.deptAll(s); l.int = Board.interest(s); l.dep = Math.round(s.fixed * tune.depreciation); s.cash -= l.wage + l.rent + l.exec + l.dept + l.int; s.fixed -= l.dep; s.intan -= Math.round(s.intan * tune.depreciation); Tech.close(s); Board.quarterEnd(s);
-  const sat = l.deals ? Math.round(l.sat / l.deals * 100) : 0, rep0 = s.rep; s.rep = clamp(s.rep + (l.deals ? (sat - s.rep) * tune.rep_speed : -1.5) - Math.min(4, l.lost.wait * .3), 0, 100);
-  s.phase = 'report'; const won1 = goalNow(s) >= s.goal.n; let prize = 0; if (won1) { prize = goalPrize(s); l.bonus += prize; s.cash += prize; s.rep = clamp(s.rep + 1.5, 0, 100); }
-  s.yearRev += l.rev; let yr = null; if (s.q % 4 === 3) { yr = { y: yearOf(s.q) + 1, rev: s.yearRev, goal: s.yearGoal, ok: s.yearRev >= s.yearGoal, prize: 0 }; if (yr.ok) { yr.prize = Math.round(s.yearRev * tune.year_prize / 10) * 10; l.bonus += yr.prize; s.cash += yr.prize; s.rep = clamp(s.rep + 3, 0, 100); } }
-  const profit = Math.round(profitOf(l)); s.neg = s.cash < 0 ? s.neg + 1 : 0;
-  s.hist.push({ q: s.q, rev: l.rev, profit, asset: Math.round(assets(s)), cash: Math.round(s.cash), deals: l.deals, sat, rep: Math.round(s.rep), b: Books.snap(s, l, profit) }); const p = s.hist[s.hist.length - 2];
-  for (const x of s.staff) x.sk[x.role] = +clamp(x.sk[x.role] + tune.skill_growth * (1 + s.perm.grow), 0, 5).toFixed(2);
-  for (const k of s.pkgs) { k.last = { sold: k.sold, rev: k.rev, sat: k.sold ? Math.round(k.sat / k.sold * 100) : 0 }; k.fresh = clamp(k.fresh - tune.fresh_decay, .3, 1); }
-  const rv = [...l.reviews].sort((a, b) => b.sat - a.sat), rs = rv.length > 2 ? [rv[0], rv[Math.floor(rv.length / 2)], rv[rv.length - 1]] : rv;
-  s.report = { l, profit, sat, prev: p, won: won1, prize, goal: s.goal, yr, rep0, reviews: rs, best: [...s.pkgs].sort((a, b) => b.rev - a.rev)[0] }; events.push('quarter');
-  if (s.neg >= tune.broke_quarters) { s.gained = `${yearOf(s.q) + 1}년 차 ${SEASONS[s.q % 4]}에 문을 닫았습니다`; }
-  s.run = null; dirty = true; won1 || profit > 0 ? sfx.goal() : sfx.sad();
-}
-function nextQuarter() {
-  const s = state; if (s.phase !== 'report') return; const yr = s.report.yr; s.report = null; dirty = true; View.clearFx();
-  if (s.neg >= tune.broke_quarters) { scene = 'over'; store.set(null); return; }
-  if (s.q + 1 >= tune.quarters) { s.gained = GRADES[gradeOf(s)]; scene = 'results'; store.set(null); sfx.goal(); return; }
-  if (yr) { s.yearGoal = Math.round(Math.max(yr.rev * 1.25, s.yearGoal * 1.1) / 1000) * 1000; s.yearRev = 0; for (const x of s.staff) x.wage = Math.round(x.wage * (1 + tune.wage_raise) / 10) * 10; }
-  s.q++; s.led = ledger(); if (--s.trendLeft <= 0) { s.trend = s.next; s.trendLeft = 3 + Math.floor(rng() * 3); s.next = pick(Object.keys(THEMES).filter(t => t !== s.trend)); }
-  s.cands = newCands(s); s.goal = nextGoal(s); rollEvent(s); s.phase = 'plan'; Board.advance(s); Board.plan(s); if (phone() && (s.news.length || s.event)) acts.tab('news'); if (s.news.length) (s.news.some(n => n.good) ? sfx.goal : sfx.sad)(); save();
-}
-
-// ---- Things the player does between quarters ------------------------------------------------
-const topThemes = d => Object.entries(DESTS[d].aff).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
-const fairPrice = p => Math.round(costOf(state, p) * tune.fair_markup);
-function openMaker(id) {
-  const s = state; if (s.phase !== 'plan') return; const old = s.pkgs.find(p => p.id === id), free = s.open.filter(d => !s.pkgs.some(p => p.dest === d));
-  if (!old && s.pkgs.length >= maxPkgs(s)) { toast('판매 칸이 꽉 찼어요. 기획 직원이 있으면 늘어납니다'); sfx.no(); return; } if (!old && !free.length) { toast('사무실 탭에서 새 여행지를 열어 보세요'); sfx.no(); return; }
-  maker = old ? { ...old, themes: [...old.themes], edit: old.id } : { dest: free[0], hotel: 1, nights: 3, themes: topThemes(free[0]), fresh: 1 }; maker.quality = qualityNow(s); maker.fresh = 1; if (!old) maker.price = fairPrice(maker); sfx.click(); dirty = true;
-}
-function launch() {
-  const s = state, m = maker; if (!m) return; if (m.themes.length !== 2) { toast('일정 테마를 두 개 골라 주세요'); return; } const fee = m.edit ? Math.round(feeOf(m) * tune.refresh_rate / 10) * 10 : feeOf(m); if (!pay(fee)) return; s.led.etc += fee; s.led.launched++;
-  const { edit, ...p } = m; p.quality = qualityNow(s); p.fresh = 1; if (edit) s.pkgs[s.pkgs.findIndex(x => x.id === edit)] = p; else s.pkgs.push({ ...p, id: s.id++ }); maker = null; sfx.stamp(); toast(`${DESTS[p.dest].name} 패키지 ${edit ? '새단장 완료' : '출시! 벽에 포스터를 걸었어요'}`); save(); dirty = true;
+function openMaker(succ) {
+  const d = div(), first = !d.prods.length, old = d.prods.find(p => p.id === succ); if (!old && d.prods.filter(p => !p.succ).length >= Sim.slots(S)) return no('자리가 꽉 찼어요'); const tier = old ? old.tier : [1, 0, 2].find(t => !d.prods.some(p => p.tier === t)) ?? 1;
+  U.maker = { d: S.divs.indexOf(d), first, tier, effort: 1, succ: succ || 0, pts: [0, 0, 0, 0], price: Sim.fair(S, d, tier), seen: [], name: '' }; U.maker.name = old ? old.name.replace(/ (\d+)$/, '') + ' ' + ((+(old.name.match(/ (\d+)$/) || [])[1] || 1) + 1) : freeName(d); if (!first) U.maker.pts = taste(d, tier);
 }
 const acts = {
-  start() { if (scene === 'title' && store.get() && ask !== 'new') { ask = 'new'; return; } ask = ''; plays++; try { localStorage.setItem(SAVE + '-plays', plays); } catch { /* no storage */ } reset(); scene = 'play'; save(); sfx.bell(); }, cont() { const d = store.get(); if (!d) return; reset(); Object.assign(state, d.s, { run: null, report: null, phase: 'plan', led: { ...ledger(), ...d.s.led } }); if (d.s.openCash === undefined) { const s = state, h = last(s); s.paid = 4500; s.openCash = h ? h.cash : 4000; s.intan = Math.min(s.fixed, sum([...s.done, ...(s.proj ? [s.proj.id] : [])], k => PROJECTS[k].cost)); } /* a save from before the statements */ seed = d.seed; scene = 'play'; },
-  title() { scene = 'title'; }, tab(v) { tab = v; ask = ''; $('side').scrollTop = 0; }, make() { openMaker(); }, edit(v) { openMaker(+v); }, close() { maker = null; }, launch,
-  mdest(v) { maker.dest = v; maker.themes = topThemes(v); maker.price = fairPrice(maker); }, mhotel(v) { const k = maker.price / costOf(state, maker); maker.hotel = +v; maker.price = Math.round(costOf(state, maker) * k); }, mnight(v) { const k = maker.price / costOf(state, maker); maker.nights = +v; maker.price = Math.round(costOf(state, maker) * k); },
-  mtheme(v) { const t = maker.themes; if (t.includes(v)) { if (t.length > 1) maker.themes = t.filter(x => x !== v); } else maker.themes = [...t, v].slice(-2); },
-  drop(v) { if (ask !== 'drop' + v) { ask = 'drop' + v; return; } state.pkgs = state.pkgs.filter(p => p.id !== +v); ask = ''; save(); },
-  hire(v) { const s = state, c = s.cands.find(x => x.id === +v); if (s.staff.length >= OFFICES[s.level].cap) { toast('자리가 없어요. 사무실 탭에서 사무실을 넓혀 보세요'); sfx.no(); return; } const fee = Math.round(c.wage * .2 / 10) * 10; if (!pay(fee)) return; s.led.etc += fee; s.staff.push(c); s.cands = s.cands.filter(x => x !== c); sfx.stamp(); toast(`${c.name} 직원이 ${ROLES[c.role].name} 일을 시작합니다`); save(); },
-  fire(v) { const s = state; if (ask !== 'fire' + v) { ask = 'fire' + v; return; } const x = s.staff.find(y => y.id === +v), fee = Math.round(x.wage * .3 / 10) * 10; s.cash -= fee; s.led.etc += fee; s.staff = s.staff.filter(y => y !== x); ask = ''; save(); },
-  role(v) { const [id, r] = v.split(':'); state.staff.find(x => x.id === +id).role = r; save(); },
-  office() { const s = state, c = tune['office_cost_' + (s.level + 1)]; if (!pay(c)) return; s.fixed += c; s.led.fac += c; s.level++; sfx.stamp(); toast(`${OFFICES[s.level].name}으로 이사했어요`); save(); },
-  open(v) { const s = state, D = DESTS[v]; if (s.rep < D.rep || !pay(D.unlock)) return; s.fixed += D.unlock; s.led.fac += D.unlock; s.open.push(v); sfx.stamp(); toast(`${D.name} 여행을 팔 수 있게 됐어요`); save(); },
-  partner(v) { const s = state, e = s.partner[+v]; if (!e) return; s.execs[e.role] = e; s.partner = []; Board.refresh(s); Board.plan(s); sfx.stamp(); save(); },
-  decide(v) { if (Board.decide(state, +v)) { sfx.stamp(); save(); } }, mnext() { Board.next(state); sfx.click(); save(); },
-  xhire(v) { const s = state, e = s.pool.find(x => x.id === +v); if (Object.keys(s.execs).length >= SEATS[s.level]) { toast('임원석이 꽉 찼어요. 사무실을 넓히면 자리가 늘어납니다'); sfx.no(); return; } s.execs[e.role] = e; s.pool = s.pool.filter(x => x !== e); sfx.stamp(); toast(`${e.name} ${EXECS[e.role].en}가 합류했습니다`); save(); },
-  xfire(v) { const s = state; if (ask !== 'xfire' + v) { ask = 'xfire' + v; return; } const c = Board.pay(s, s.execs[v]); s.cash -= c; s.led.etc += c; delete s.execs[v]; ask = ''; for (const e of Object.values(s.execs)) e.loy = clamp(e.loy - 5, 0, 100); save(); },
-  budget(v) { const [c, l] = v.split(':'); state.budget[c] = +l; save(); },
-  proj(v) { const s = state, P = PROJECTS[v]; if (Board.canStart(s, v) || !pay(P.cost)) return; s.fixed += P.cost; s.intan += P.cost; s.led.projc += P.cost; s.proj = { id: v, left: P.q }; s.log.push({ q: s.q, id: 'proj', title: '프로젝트 시작', t: P.name }); sfx.stamp(); toast(`${P.name} 프로젝트를 시작했습니다`); save(); },
-  borrow(v) { const s = state; if (s.debt + +v > Board.limit(s)) return; s.debt += +v; s.cash += +v; s.led.bor += +v; sfx.coin(); save(); }, repay(v) { const s = state, x = Math.min(+v, s.debt); if (!pay(x)) return; s.debt -= x; s.led.rep += x; save(); },
-  rd(v) { const [k, l] = v.split(':'); state.rd[k] = +l; save(); },
-  books() { if (state.phase !== 'run') Books.open = { tab: state.hist.some(h => h.b) ? 'pl' : 'bs', by: 'q', back: 0 }; }, bktab(v) { Books.open.tab = v; Books.open.back = 0; }, bkby(v) { Books.open.by = v; Books.open.back = 0; }, bkback(v) { Books.open.back = Math.max(0, Books.open.back + v * (phone() ? 2 : 4)); }, bkclose() { Books.open = null; },
-  go() { startQuarter(); }, speed(v) { speed = +v; }, pause() { if (scene === 'play' && state.phase === 'run') scene = 'pause'; else if (scene === 'pause') scene = 'play'; }, mute() { setMuted(!muted); }, next() { nextQuarter(); }, choice(v) { choose(+v); },
+  // title and founding
+  cont() { const s = store.get(); if (!s) return; S = s; if (S.phase === 'run') S.phase = 'plan'; resetUI(); scene = 'play'; }, classic() { location.href = 'classic/index.html'; },
+  title() { if (scene === 'play') { if (S.phase === 'run') S.phase = 'plan'; save(); } saved = store.get(); U.make = null; U.book = null; scene = 'title'; }, found() { saved = store.get(); U.make = { ind: 'cafe', diff: 1, name: '나도컴퍼니' }; U.book = null; scene = 'title'; }, find(v) { U.make.ind = v; }, fdiff(v) { U.make.diff = +v; },
+  start() { const f = U.make; if (!f) return acts.found(); plays++; try { localStorage.setItem(SAVE + '-plays', plays); } catch { /* no storage */ } S = Sim.create({ ind: f.ind, name: f.name.trim() || '나도컴퍼니', diff: f.diff, seed: Number(params.get('seed')) || CONFIG.seed + plays * 7919 }); resetUI(); scene = 'play'; save(); sfx.bell(); },
+  // moving about
+  tab(v) { U.tab = v; U.ask = ''; $('side').scrollTop = 0; }, cur(v) { U.cur = +v; }, more() { U.more = !U.more; }, mute() { setMuted(!muted); },
+  go() { if (S.phase === 'run') { S.phase = 'plan'; save(); return; } if (!S.divs.some(d => d.prods.length)) return openMaker(); if (S.phase === 'plan' && !S.meet && !S.partner.length) { S.phase = 'run'; U.maker = null; U.ask = ''; sfx.bell(); } }, speed(v) { speed = +v; },
+  books() { if (S.phase === 'run') S.phase = 'plan'; U.an = null; U.book = { tab: 'pl', by: 'q', back: 0 }; }, bktab(v) { U.book.tab = v; U.book.back = 0; }, bkby(v) { U.book.by = v; U.book.back = 0; }, bkback(v) { U.book.back = Math.max(0, U.book.back + v * (phone() ? 2 : 4)); }, bkclose() { U.book = U.an = null; }, analysis() { if (S.phase === 'run') S.phase = 'plan'; U.book = null; U.an = { tab: 'mk' }; }, antab(v) { U.an.tab = v; },
+  // meetings and the quarter
+  partner(v) { const e = S.partner[+v]; if (!e) return; S.execs[e.role] = e; S.partner = []; S.pool = S.pool.filter(p => p.role !== e.role); sfx.stamp(); }, decide(v) { if (Sim.decide(S, +v)) sfx.stamp(); }, mnext() { const now = S.meet?.now; Sim.next(S); sfx.click(); if (!S.meet && !now && S.q === 0 && !S.divs[0].prods.length) openMaker(); },
+  next() { if (S.phase !== 'report') return; if (S.over) { scene = 'over'; store.set(null); sfx.sad(); return; } if (S.q + 1 === tune.quarters && !S.endless) { scene = 'results'; store.set(null); sfx.goal(); return; } Sim.open(S); if (phone() && S.news.length) U.tab = 'news'; if (S.news.length) (S.news.some(n => n.good) ? sfx.goal : sfx.sad)(); }, endless() { S.endless = 1; scene = 'play'; Sim.open(S); toast('회사를 계속 경영합니다'); },
+  // products
+  make() { openMaker(); }, succ(v) { openMaker(+v); }, close() { U.maker = null; }, mrand() { const m = U.maker; m.seen.push(m.name); m.name = freeName(S.divs[m.d]); }, mtier(v) { const m = U.maker, d = S.divs[m.d], k = m.price / Sim.fair(S, d, m.tier); m.tier = +v; m.price = Sim.fair(S, d, m.tier) * k; }, meff(v) { U.maker.effort = +v; }, mpt(v) { const [i, x] = v.split(':').map(Number), p = U.maker.pts; if (x > 0 && (sum(p) >= 10 || p[i] >= 6)) return; p[i] = clamp(p[i] + x, 0, 6); }, mauto() { U.maker.pts = taste(S.divs[U.maker.d], U.maker.tier); },
+  launch() { const m = U.maker, d = S.divs[m.d]; if (sum(m.pts) !== 10) return no('점수 10점을 모두 나눠 주세요'); if (!m.first && poor(Sim.devFee(S, d, m.tier, m.effort))) return; const p = Sim.startDev(S, d, { ...m, name: m.name.trim() || freeName(d) }, m.first); if (!p) return no('지금은 개발할 수 없어요'); U.maker = null; sfx.stamp(); if (!m.first) toast(`'${p.name}' 개발을 시작했습니다`); S.pop = m.first ? S.pop : null; },
+  drop(v) { if (U.ask !== 'drop' + v) { U.ask = 'drop' + v; return; } const d = div(); Sim.retire(S, d, d.prods.find(p => p.id === +v)); U.ask = ''; }, auto(k) { S.auto[k] = !S.auto[k]; if (k === 'prod' && !S.auto.prod) for (const d of S.divs) for (const p of d.prods) p.plan = p.f || p.plan; },
+  // making
+  build(v) { const d = div(); if (poor(Sim.lineCost(S, d, +v))) return; Sim.build(S, d, +v); sfx.stamp(); toast(`${INDS[d.ind].line} ${v}개 증설을 시작했습니다`); }, sellline() { if (U.ask !== 'sellline') { U.ask = 'sellline'; return; } Sim.sellLines(S, div(), 1); U.ask = ''; }, automate() { if (Sim.automate(S, div())) sfx.stamp(); }, ot(v) { S.ot = +v.split(':')[1]; }, lock() { Sim.lock(S, div()); sfx.stamp(); }, cov(v) { div().mat.cov = +v.split(':')[1]; },
+  // market
+  ad(v) { const [k, l] = v.split(':'); div().mkt[k] = +l; }, enter(r) { const d = div(); if (Sim.enter(S, d, r)) { sfx.goal(); toast(`${REGIONS[r].name} 시장에 진출했습니다`); } }, channel(r) { if (Sim.channel(S, div(), r)) sfx.stamp(); }, foc(v) { const [r, l] = v.split(':'); div().reg[r].foc = +l; },
+  // people
+  wage(v) { const w = +v.split(':')[1], old = S.wageLv; S.wageLv = w; S.morale = clamp(S.morale + (w - old) * (w > old ? 60 : 130), 0, 100); }, want(v) { const [k, x] = v.split(':'), d = div(); d.want[k] = Math.max(1, d.want[k] + +x); }, xhire(v) { if (Sim.hireExec(S, +v)) { sfx.stamp(); toast('새 임원이 합류했습니다'); } else no('임원석이 꽉 찼어요. 회사가 크면 자리가 늘어납니다'); }, xfire(r) { if (U.ask !== 'xfire' + r) { U.ask = 'xfire' + r; return; } Sim.fireExec(S, r); U.ask = ''; }, budget(v) { const [c, l] = v.split(':'); S.budget[c] = +l; },
+  // research
+  lab(v) { S.labLv = +v.split(':')[1]; }, tree(b) { S.tcur = b; },
+  // money
+  borrow(v) { if (Sim.borrow(S, +v)) sfx.coin(); }, repay(v) { if (Sim.repay(S, +v)) sfx.click(); }, bond(v) { if (Sim.bond(S, +v)) sfx.coin(); }, vc(v) { const x = Sim.vc(S, +v); if (x) { sfx.coin(); toast(`${won(x)} 투자를 받았습니다`); } }, ipo() { const x = Sim.ipo(S); if (x) { sfx.goal(); toast(`상장 성공! ${won(x)}을 조달했습니다`); } }, offer() { if (Sim.offer(S)) sfx.coin(); }, buyback() { if (Sim.buyback(S)) sfx.stamp(); }, pay(v) { S.share.payout = +v.split(':')[1]; },
+  // strategy
+  proj(v) { if (poor(Sim.projCost(S, v))) return; if (Sim.project(S, v)) { sfx.stamp(); toast(`${PROJECTS[v].name} 프로젝트를 시작했습니다`); } }, buysh(i) { const d = div(); if (Sim.buyShares(S, d, d.rivals[+i], .1)) sfx.coin(); }, sellsh(i) { const d = div(); if (Sim.sellShares(S, d, d.rivals[+i])) sfx.coin(); }, merge(i) { const d = div(), r = d.rivals[+i]; if (Sim.merge(S, d, r)) { sfx.goal(); toast(`${r.name}을 인수했습니다`); } }, newbiz(v) { const d = Sim.newBiz(S, v); if (d) { sfx.goal(); U.cur = S.divs.indexOf(d); U.tab = 'prod'; openMaker(); } },
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; b.blur(); if (state.phase !== 'plan' && ['make', 'edit', 'drop', 'hire', 'fire', 'role', 'office', 'open', 'partner', 'decide', 'mnext', 'xhire', 'xfire', 'budget', 'rd', 'proj', 'borrow', 'repay'].includes(a)) return; if (['tab', 'mdest', 'mhotel', 'mnight', 'mtheme', 'speed', 'close', 'role', 'budget', 'rd', 'books', 'bktab', 'bkby', 'bkback', 'bkclose'].includes(a)) sfx.click(); acts[a](b.dataset.v); dirty = true; });
-document.addEventListener('input', e => { const t = e.target; if (t.dataset.p === 'maker') { maker.price = +t.value; $('mprice').innerHTML = priceLine(maker); $('mreact').innerHTML = reaction(state, maker); } else if (t.dataset.p) { const p = state.pkgs.find(x => x.id === +t.dataset.p); p.price = +t.value; $('pr' + p.id).innerHTML = priceLine(p); } });
-document.addEventListener('change', e => { if (e.target.dataset.p) { e.target.blur(); save(); dirty = true; } });
+const QUIET = ['tab', 'cur', 'more', 'speed', 'close', 'auto', 'ot', 'cov', 'ad', 'foc', 'wage', 'want', 'budget', 'lab', 'tree', 'pay', 'mtier', 'meff', 'mpt', 'mauto', 'mrand', 'find', 'fdiff', 'found', 'title', 'books', 'bktab', 'bkby', 'bkback', 'bkclose', 'analysis', 'antab', 'make', 'succ'];
+const FREE = new Set(['cont', 'classic', 'title', 'found', 'find', 'fdiff', 'start', 'tab', 'cur', 'more', 'mute', 'go', 'speed', 'books', 'bktab', 'bkby', 'bkback', 'bkclose', 'analysis', 'antab', 'next', 'endless']);
+function act(a, v) { if (!FREE.has(a) && (scene !== 'play' || S.phase === 'report')) return; if (QUIET.includes(a)) sfx.click(); acts[a](v); dirty = true; if (!['title', 'cont'].includes(a)) save(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; b.blur(); act(b.dataset.a, b.dataset.v); });
+document.addEventListener('input', e => {
+  const t = e.target, k = t.dataset; if (k.name) { U.maker.name = t.value; return; } if (k.fname) { U.make.name = t.value; return; }
+  if (k.p === 'maker') { const m = U.maker, d = S.divs[m.d]; m.price = Sim.fair(S, d, m.tier) * t.value / 100; $('mprice').innerHTML = priceLine(d, m); $('mreact').innerHTML = react(); } else if (k.p) { const d = div(), p = d.prods.find(x => x.id === +k.p); p.price = Sim.fair(S, d, p.tier) * t.value / 100; $('pr' + p.id).innerHTML = priceLine(d, p); }
+  if (k.plan) { const d = div(), p = d.prods.find(x => x.id === +k.plan); p.plan = Sim.capacity(S, d) / TIER.load[p.tier] * t.value / 100; $('pl' + p.id).textContent = cnt(p.plan) + INDS[d.ind].unit; } if (k.split) { const d = div(); d.split = t.value / 100; $('split').textContent = `신제품 ${pc(d.split)} · 기초연구 ${pc(1 - d.split)}`; }
+});
+document.addEventListener('change', e => { if (e.target.type === 'range') { e.target.blur(); held = false; save(); dirty = true; } });
+let held = false; document.addEventListener('pointerdown', e => { if (e.target.type === 'range') held = true; else if ($('side').contains(e.target)) { press = true; } }); let press = false; for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { press = held = false; }); // never redraw a button or slider under a finger
 let drag = null, pinch = 0; const cv = $('game'), touches = new Map(), spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }; // two fingers zoom
 cv.addEventListener('pointerdown', e => { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) pinch = spread(); drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { touches.delete(e.pointerId); drag = null; });
-cv.addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { const n = spread(); View.pan.zoom = clamp(View.pan.zoom * n / Math.max(1, pinch), .7, 3); pinch = n; return; } if (!drag) return; const k = phone() ? View.perPx : .025 / View.pan.zoom, dx = (e.clientX - drag[0]) * k, dy = (e.clientY - drag[1]) * k * 1.6; drag = [e.clientX, e.clientY]; View.pan.x = clamp(View.pan.x - dx * .89 - dy * .46, -12, 12); View.pan.z = clamp(View.pan.z + dx * .46 - dy * .89, -10, 10); });
-cv.addEventListener('wheel', e => { e.preventDefault(); View.pan.zoom = clamp(View.pan.zoom * Math.exp(-e.deltaY * .0012), .7, 3); }, { passive: false });
+cv.addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { const n = spread(); City.pan.zoom = clamp(City.pan.zoom * n / Math.max(1, pinch), .7, 4); pinch = n; return; } if (!drag) return; const k = City.perPx, dx = (e.clientX - drag[0]) * k, dy = (e.clientY - drag[1]) * k * 1.6; drag = [e.clientX, e.clientY]; City.pan.x = clamp(City.pan.x - dx * .94 - dy * .34, -20, 20); City.pan.z = clamp(City.pan.z + dx * .34 - dy * .94, -12, 12); });
+cv.addEventListener('wheel', e => { e.preventDefault(); City.pan.zoom = clamp(City.pan.zoom * Math.exp(-e.deltaY * .0012), .7, 4); }, { passive: false });
+addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 
-// ---- Screens (HTML over the 3D office) ------------------------------------------------------
-const btn = (a, label, v = '', cls = '', off = false) => `<button data-a="${a}" data-v="${v}" class="${cls}" ${off ? 'disabled' : ''}>${label}</button>`;
-const bar = (v, cls = '') => `<i class="bar ${cls}"><b style="width:${clamp(v, 0, 1) * 100}%"></b></i>`;
-const priceLine = p => { const c = costOf(state, p), r = p.price / c; return `<b>${won(p.price)}</b><span>1인 원가 ${won(c)} · 남는 돈 <em class="${p.price < c ? 'bad' : ''}">${won(p.price - c)}</em>${r > tune.fair_markup + .12 ? ' · 비싼 편' : r < tune.fair_markup - .08 ? ' · 싼 편' : ''}</span>`; };
-const slider = (p, id) => { const c = costOf(state, p); return `<input type="range" data-p="${id}" min="${Math.round(c * .9)}" max="${Math.round(c * 2.1)}" value="${p.price}" aria-label="1인 가격">`; };
-const spec = p => `${p.nights}박 ${p.nights + 1}일 · ${HOTELS[p.hotel].name} · ${p.themes.map(t => THEMES[t]).join('+')}`;
-const posterURL = {}; const pimg = d => `<img class="poster" alt="" src="${posterURL[d] || (posterURL[d] = poster(d).toDataURL())}">`;
-const cached = new Map(); function html(id, h) { if (cached.get(id) !== h) { cached.set(id, h); $(id).innerHTML = h; } }
-function chart(hist) { // revenue and profit bars, then the asset line
-  if (hist.length < 2) return '<p class="dim">실적이 두 분기 이상 쌓이면 그래프가 나옵니다.</p>'; const n = hist.length, W = 400, H = 100, mx = Math.max(1, ...hist.map(h => Math.max(h.rev, Math.abs(h.profit)))), lo = Math.min(0, ...hist.map(h => h.profit)) / mx, k = H / (1 - lo), z = k, bw = W / Math.max(8, n);
-  const am = Math.max(1, ...hist.map(h => h.asset)), al = Math.min(0, ...hist.map(h => h.asset)), pt = hist.map((h, i) => `${(i / (n - 1) * (W - 8) + 4).toFixed(1)},${(66 - (h.asset - al) / (am - al) * 60).toFixed(1)}`).join(' ');
-  return `<div class="legend"><span class="k1">매출</span><span class="k2">이익</span><span class="k3">적자</span><em>최고 매출 ${won(Math.max(...hist.map(h => h.rev)))}</em></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart">${hist.map((h, i) => `<rect x="${i * bw + bw * .1}" y="${z - h.rev / mx * k}" width="${bw * .4}" height="${h.rev / mx * k}" fill="#4fa3a0"/><rect x="${i * bw + bw * .5}" y="${h.profit >= 0 ? z - h.profit / mx * k : z}" width="${bw * .4}" height="${Math.max(1, Math.abs(h.profit) / mx * k)}" fill="${h.profit >= 0 ? '#f2913d' : '#ef6a55'}"/>`).join('')}<line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#f6e7c4" stroke-opacity=".4"/></svg>
-  <div class="legend"><span class="k4">순자산</span><em>지금 ${won(hist[n - 1].asset)}</em></div><svg viewBox="0 0 ${W} 70" preserveAspectRatio="none" class="chart low"><polygon points="4,70 ${pt} ${W - 4},70" fill="#8fd0b0" fill-opacity=".22"/><polyline points="${pt}" fill="none" stroke="#8fd0b0" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
-}
-function topBar(s) {
-  const p = last(s), st = (k, v, c = '') => `<div class="stat"><span>${k}</span><b class="${c}">${v}</b></div>`;
-  return `<div class="when"><b>${yearOf(s.q) + 1}년 차 ${SEASONS[s.q % 4]}</b><span>${s.q + 1} / ${tune.quarters}분기 · ${STAGES[s.stage].name}</span><i class="ten">${Array.from({ length: tune.quarters }, (_, i) => `<u class="${i < s.q ? (s.hist[i]?.profit >= 0 ? 'ok' : 'no') : i === s.q ? 'now' : ''}"></u>`).join('')}</i></div>`
-    + st('현금', won(s.cash), s.cash < 0 ? 'bad' : '') + st('순자산', won(assets(s))) + st('지난 분기 매출', p ? won(p.rev) : '없음') + st('지난 분기 이익', p ? won(p.profit, 1) : '없음', p && p.profit < 0 ? 'bad' : p ? 'good' : '') + st('평판', Math.round(s.rep) + '점')
-    + `<div class="tools">${btn('mute', muted ? '소리 켜기' : '소리 끄기')}</div>`;
-}
-function leftCards(s) {
-  const now = goalNow(s), g = s.goal, gi = gradeOf(s), nx = [tune.grade_2, tune.grade_3, tune.grade_4][gi], pr = g.k === 'profit' ? (g.n < 0 ? (now >= g.n ? 1 : .3) : now / g.n) : now / g.n, e = s.event, tr = s.pkgs.some(p => p.themes.includes(s.trend));
-  return Board.newsView(s) + `<section><h3>목표</h3><p><b>이번 분기</b> ${goalText(g)}</p>${bar(pr)}<p class="dim">보상 ${won(goalPrize(s))}, 평판 +1.5</p><p><b>올해</b> 매출 ${won(s.yearGoal)}</p>${bar((s.yearRev + s.led.rev) / s.yearGoal)}<p><b>10년</b> ${gi < 3 ? `${GRADES[gi + 1]} 되기` : '업계 1위 지키기'}</p>${bar(nx ? assets(s) / nx : 1, 'mint')}<p class="dim">${gi < 3 ? `순자산 ${won(nx)}${gi === 2 ? `, 평판 ${tune.grade_4_rep}점` : ''} 필요` : '지금 업계 1위입니다'}</p></section>`
-    + `<section><h3>시장 소식</h3><p><b>계절</b> ${['나들이 손님이 많은 때', '휴가철, 1년 중 가장 바쁨', '손님이 보통인 때', '비수기, 손님이 크게 줄어듦'][s.q % 4]}</p><p><b>유행</b> <mark>${THEMES[s.trend]}</mark> ${tr ? '반영한 상품이 있어요' : '담은 상품이 없어요'}</p>${s.trendLeft <= 2 ? `<p class="dim">곧 ${THEMES[s.next]} 여행이 뜬다는 소문</p>` : ''}</section>`
-    + (e ? `<section class="event"><h3>${e.title}</h3><p>${e.text}</p>${e.money ? `<p><b>${e.id === 'corp' ? '받는 돈' : '드는 돈'}</b> ${won(e.money)}</p>` : ''}${e.choices ? (e.done === undefined ? `<div class="row">${e.choices.map((c, i) => btn('choice', c, i, i ? '' : 'hot')).join('')}</div>` : `<p class="dim">결정: ${e.choices[e.done]}</p>`) : ''}</section>` : '');
-}
-const LOST = { wait: ['너무 오래 기다려서', '상담 직원이 부족합니다'], price: ['비싸서', '가격이나 숙소 등급이 부담입니다'], taste: ['취향이 안 맞아서', '테마를 바꾸거나 다른 여행지가 필요합니다'], think: ['마음이 덜 끌려서', '품질, 신선도, 유행을 살펴보세요'] };
-function sidePanel(s) {
-  if (s.phase === 'run') { const r = s.run, l = s.led, qn = r.visitors.filter(v => v.st === 'queue').length, sales = s.staff.filter(x => x.role === 'sales'), busy = sales.filter(x => r.visitors.some(v => v.staff === x.id)).length, gs = s.staff.filter(x => x.role === 'guide'), cap = Math.floor(sum(gs, g => Math.floor(guideCap(s, g)))), ld = sum(Object.values(r.load), x => x);
-    return `<h2>영업 중</h2><div class="big"><div><span>계약</span><b>${l.deals}건</b></div><div><span>매출</span><b>${won(l.rev)}</b></div></div><h3>막힌 곳</h3><p class="line"><span>기다리는 손님</span><b class="${qn > sales.length * 2 ? 'bad' : ''}">${qn}팀</b></p>${bar(qn / Math.max(4, sales.length * 3), qn > sales.length * 2 ? 'red' : '')}<p class="line"><span>바쁜 상담 직원</span><b>${busy} / ${sales.length}명</b></p>${bar(busy / Math.max(1, sales.length))}<p class="line"><span>가이드 동행</span><b class="${ld >= cap ? 'bad' : ''}">${ld} / ${cap}팀</b></p>${bar(cap ? ld / cap : 0, ld >= cap ? 'red' : '')}${Board.online(s) ? `<p class="line"><span>앱 예약 계약</span><b>${l.web}건</b></p>` : ''}<h3>그냥 간 손님</h3>${Object.entries(l.lost).map(([k, v]) => `<p class="line"><span>${LOST[k][0]}</span><b class="${v ? 'bad' : ''}">${v}팀</b></p>`).join('')}<h3>상품별 계약</h3>${s.pkgs.map(p => `<p class="line"><span>${DESTS[p.dest].name}</span><b>${p.sold}건 · ${won(p.rev)}</b></p>`).join('')}<p class="dim">손님 한 명이 일행 ${tune.people_per_party}명씩을 대표합니다.</p>`; }
-  const T = [['org', '경영진'], ['plan', '전략'], ['tech', '기술'], ['pkg', '패키지'], ['staff', '직원'], ['firm', '사무실'], ['fin', '실적']]; if (phone()) T.unshift(['news', s.event?.choices && s.event.done === undefined ? '소식<i class="dot"></i>' : '소식']); else if (tab === 'news') tab = 'org'; const head = `<nav>${T.map(([k, n]) => btn('tab', n, k, tab === k ? 'on' : '')).join('')}${btn('books', '재무제표')}</nav>`;
-  if (tab === 'news') return head + `<div class="feed">${leftCards(s)}</div>`; if (tab === 'org') return head + Board.orgView(s); if (tab === 'plan') return head + Board.planView(s); if (tab === 'tech') return head + Tech.view(s);
-  if (tab === 'pkg') return head + `<p class="line"><span>판매 중</span><b>${s.pkgs.length} / ${maxPkgs(s)}칸</b></p>` + s.pkgs.map(p => `<article class="pkg">${pimg(p.dest)}<div><h4>${DESTS[p.dest].name}</h4><p>${spec(p)}</p><p class="price" id="pr${p.id}">${priceLine(p)}</p>${slider(p, p.id)}<p class="two"><span>신선도</span>${bar(p.fresh, p.fresh < .65 ? 'red' : 'mint')}<span>품질</span>${bar(p.quality)}</p>${p.last ? `<p class="dim">지난 분기 ${p.last.sold}건, 만족도 ${p.last.sat}점</p>` : '<p class="dim">새 상품</p>'}<div class="row">${btn('edit', `새단장 ${won(Math.round(feeOf(p) * tune.refresh_rate / 10) * 10)}`, p.id)}${btn('drop', ask === 'drop' + p.id ? '정말 내릴까요?' : '판매 중지', p.id, ask === 'drop' + p.id ? 'warn' : 'thin')}</div></div></article>`).join('') + btn('make', '새 패키지 만들기', '', 'wide ' + (s.pkgs.length ? '' : 'hot pulse')) + `<p class="dim">기획 직원 한 명마다 판매 칸이 하나씩 늘어납니다. (최대 6칸)</p>`;
-  if (tab === 'staff') { const sk = x => Object.keys(ROLES).map(r => `<span>${ROLES[r].name}</span>${bar(x.sk[r] / 5, r === x.role ? '' : 'mute')}`).join('');
-    return head + `<p class="line"><span>직원</span><b>${s.staff.length} / ${OFFICES[s.level].cap}명 · 분기 급여 ${won(sum(s.staff, x => x.wage))}</b></p>` + s.staff.map(x => `<article><h4>${x.name}<small>${won(x.wage)} / 분기</small></h4><div class="skills">${sk(x)}</div><div class="row seg">${Object.keys(ROLES).map(r => btn('role', ROLES[r].name, x.id + ':' + r, x.role === r ? 'on' : '')).join('')}${btn('fire', ask === 'fire' + x.id ? `퇴직금 ${won(Math.round(x.wage * .3 / 10) * 10)}` : '해고', x.id, ask === 'fire' + x.id ? 'warn' : 'thin')}</div></article>`).join('')
-      + `<h3>이번 분기 지원자</h3>` + s.cands.map(x => `<article class="cand"><h4>${x.name}<small>${won(x.wage)} / 분기</small></h4><div class="skills">${sk(x)}</div>${btn('hire', `${ROLES[x.role].name} 직원으로 채용 · ${won(Math.round(x.wage * .2 / 10) * 10)}`, x.id, 'wide')}</article>`).join('') + Object.values(ROLES).map(r => `<p class="dim"><b>${r.name}</b> ${r.job}</p>`).join(''); }
-  if (tab === 'firm') { const o = OFFICES[s.level], n = OFFICES[s.level + 1]; return head + `<article><h4>${o.name}<small>월세 등 ${won(rentOf(s.level))} / 분기</small></h4>${n ? `<p>다음: <b>${n.name}</b>. 직원 ${n.cap}명까지, 손님 ${Math.round((n.draw / o.draw - 1) * 100)}% 증가, 임원석 ${SEATS[s.level + 1]}석, 임대료 ${won(rentOf(s.level + 1))}. 임원 급여와 부서 예산도 회사 크기에 맞춰 오릅니다.</p>${btn('office', `넓은 곳으로 이사 · ${won(tune['office_cost_' + (s.level + 1)])}`, '', 'wide', s.cash < tune['office_cost_' + (s.level + 1)])}` : '<p>가장 큰 사무실입니다.</p>'}</article><h3>새 여행지 열기</h3>` + Object.entries(DESTS).filter(([k]) => !s.open.includes(k)).map(([k, D]) => `<article class="pkg small">${pimg(k)}<div><h4>${D.name}</h4><p>${topThemes(k).map(t => THEMES[t]).join(', ')} · ${SEASONS[D.sea.indexOf(Math.max(...D.sea))]} 인기</p><p class="dim">항공료 ${won(D.fare)}${s.rep < D.rep ? ` · 평판 ${D.rep}점 필요` : ''}</p>${btn('open', `계약금 ${won(D.unlock)}`, k, '', s.rep < D.rep || s.cash < D.unlock)}</div></article>`).join('') + `<p class="dim">사무실과 여행지에 쓴 돈은 자산으로 남고, 분기마다 ${Math.round(tune.depreciation * 100)}%씩 가치가 줄어듭니다.</p>`; }
-  const h = [...s.hist].reverse(); return head + chart(s.hist) + btn('books', '재무제표 펼쳐 보기 <kbd>F</kbd>', '', 'wide') + Board.logView(s, 12) + `<table class="hist"><tr><th>분기</th><th>매출</th><th>이익</th><th>순자산</th></tr>${h.map(x => `<tr><td>${yearOf(x.q) + 1}년 ${SEASONS[x.q % 4]}</td><td>${won(x.rev)}</td><td class="${x.profit < 0 ? 'bad' : 'good'}">${won(x.profit, 1)}</td><td>${won(x.asset)}</td></tr>`).join('')}</table>`;
-}
-function bottomBar(s) {
-  if (s.phase === 'run') return `<div class="clock"><span>${SEASONS[s.q % 4]} 영업</span>${bar(s.run.t / s.run.T)}</div><div class="row">${btn('pause', '멈춤 <kbd>Space</kbd>')}${btn('speed', '보통 <kbd>1</kbd>', 1, speed === 1 ? 'on' : '')}${btn('speed', '빠르게 <kbd>2</kbd>', tune.fast_speed, speed !== 1 ? 'on' : '')}</div>`;
-  const p = last(s), fixed = fixedCost(s) + Tech.capital(s); let tip = `이번 분기 고정비는 ${won(fixed)}입니다. 급여, 임대료, 부서 예산, 기술 투자는 분기 말에 나갑니다.`;
-  if (s.neg) tip = `현금이 마이너스입니다. 다음 분기 말에도 마이너스면 파산합니다.`; else if (!s.pkgs.length) tip = '벽이 비었네요. 첫 여행 패키지를 만들어 포스터를 걸어 보세요.'; else if (!s.q) tip = '준비가 끝났어요. 영업을 시작하면 손님이 들어옵니다.'; else if (s.q === 1) tip = '경영진 탭에서 부서 예산을 정하고, 전략 탭과 기술 탭에서 첫 투자를 골라 보세요.'; else if (s.q === 2) tip = '줄이 길었다면 상담 직원을, 만족도가 낮았다면 가이드를 뽑아 보세요.'; else if (s.q % 4 === 2) tip = '다음 분기는 겨울 비수기입니다. 급여와 임대료를 낼 현금을 남겨 두세요.';
-  return `<p class="tip ${s.neg ? 'bad' : ''}">${tip}</p>${btn('go', `${SEASONS[s.q % 4]} 영업 시작 <kbd>Space</kbd>`, '', 'go ' + (s.pkgs.length ? 'pulse' : ''), !s.pkgs.length)}`;
-}
-function reaction(s, m) { // who would buy it this season, live while the price moves
-  const g = s.staff.filter(x => x.role === 'guide').sort((a, b) => b.sk.guide - a.sk.guide)[0];
-  return `<div class="skills four">${Object.entries(SEGS).map(([k, x]) => { const v = buyShare(s, m, k); return `<span>${x.name}</span>${bar(v, v < .35 ? 'red' : 'mint')}`; }).join('')}</div><p class="dim">예상 만족도 ${Math.round(satOf(s, m, g) * 100)}점 · 품질 ${Math.round(m.quality * 100)}점${s.staff.some(x => x.role === 'plan') ? '' : ' (기획 직원이 있으면 올라갑니다)'}</p>`;
-}
-function makerView(s) {
-  const m = maker, free = s.open.filter(d => d === m.dest && m.edit || !s.pkgs.some(p => p.dest === d)), fee = m.edit ? Math.round(feeOf(m) * tune.refresh_rate / 10) * 10 : feeOf(m), D = DESTS[m.dest], sea = D.sea[s.q % 4];
-  const opt = (a, list) => `<div class="opts">${list.map(([v, n, on]) => btn(a, n, v, on ? 'on' : '')).join('')}</div>`;
-  return `<div class="card maker"><div class="art">${pimg(m.dest)}<p>${SEASONS[s.q % 4]} 인기 ${sea >= 1.15 ? '<b class="good">높음</b>' : sea < .9 ? '<b class="bad">낮음</b>' : '<b>보통</b>'}</p></div><div class="form"><h2>${m.edit ? `${D.name} 패키지 새단장` : '새 여행 패키지'}</h2>
-  <h3>여행지</h3>${opt('mdest', (m.edit ? [m.dest] : free).map(d => [d, DESTS[d].name, d === m.dest]))}<h3>숙소</h3>${opt('mhotel', HOTELS.map((h, i) => [i, h.name, i === m.hotel]))}<h3>일정</h3>${opt('mnight', NIGHTS.map(n => [n, `${n}박 ${n + 1}일`, n === m.nights]))}
-  <h3>테마 두 가지</h3>${opt('mtheme', Object.entries(THEMES).map(([k, n]) => [k, `${n}<small>${D.aff[k] >= .8 ? '딱 맞음' : D.aff[k] >= .5 ? '괜찮음' : '안 어울림'}${k === s.trend ? ' · 유행' : ''}</small>`, m.themes.includes(k)]))}
-  <h3>1인 가격</h3><p class="price" id="mprice">${priceLine(m)}</p>${slider(m, 'maker')}
-  <h3>예상 반응</h3><div id="mreact">${reaction(s, m)}</div>
-  <div class="row end">${btn('close', '취소', '', 'thin')}${btn('launch', `${m.edit ? '새단장하기' : '출시하기'} · ${won(fee)} <kbd>Enter</kbd>`, '', 'hot')}</div></div></div>`;
-}
-function reportView(s) {
-  const r = s.report, l = r.l, p = r.prev, row = (n, v, c = '') => `<p class="line ${c}"><span>${n}</span><b class="${v < 0 && c ? 'bad' : ''}">${won(v)}</b></p>`, lost = Object.entries(l.lost).filter(x => x[1]).sort((a, b) => b[1] - a[1]), broke = s.neg >= tune.broke_quarters;
-  return `<div class="card report"><h2>${yearOf(s.q) + 1}년 차 ${SEASONS[s.q % 4]} 결산</h2><div class="cols"><div><h3>손익계산서</h3>${row('매출', l.rev)}${row('여행 원가', -l.cost)}${row('급여', -l.wage)}${row('임대료', -l.rent)}${row('임원 급여', -l.exec)}${l.dept ? row('부서 예산', -l.dept) : ''}${l.rnd ? row('연구개발비', -l.rnd) : ''}${l.int ? row('대출 이자', -l.int) : ''}${row('감가상각', -l.dep)}${l.etc ? row('출시, 채용, 회의 결정 비용', -l.etc) : ''}${l.bonus ? row('기타 수입', l.bonus) : ''}${row('이번 분기 이익', r.profit, 'total')}${p ? `<p class="dim">지난 분기보다 ${won(r.profit - p.profit, 1)}</p>` : ''}<div class="big"><div><span>현금</span><b class="${s.cash < 0 ? 'bad' : ''}">${won(s.cash)}</b></div><div><span>순자산</span><b>${won(assets(s))}</b></div></div></div>
-  <div><h3>영업 성적</h3><p class="line"><span>계약 / 방문</span><b>${l.deals} / ${l.visitors}팀</b></p><p class="line"><span>평균 만족도</span><b>${r.sat}점</b></p><p class="line"><span>평판</span><b class="${s.rep < r.rep0 ? 'bad' : 'good'}">${Math.round(r.rep0)} → ${Math.round(s.rep)}점</b></p>${r.best?.sold ? `<p class="line"><span>효자 상품</span><b>${DESTS[r.best.dest].name}</b></p>` : ''}<h3>놓친 손님</h3>${lost.length ? lost.slice(0, 3).map(([k, v]) => `<p class="line"><span>${LOST[k][0]}</span><b>${v}팀</b></p>`).join('') + `<p class="dim">${LOST[lost[0][0]][1]}.</p>` : '<p>한 팀도 놓치지 않았어요.</p>'}</div>
-  <div><h3>여행 후기</h3>${r.reviews.map(v => `<blockquote class="${v.sat < 55 ? 'low' : ''}">${v.text}<cite>${DESTS[v.d].name}, ${SEGS[v.seg].name} · ${v.sat}점</cite></blockquote>`).join('') || '<p class="dim">이번 분기에는 후기가 없습니다.</p>'}</div></div>
-  <p class="verdict ${r.won ? 'good' : ''}"><b>${r.won ? '목표 달성' : '목표 실패'}</b> ${goalText(r.goal)}${r.won ? ` · 보상 ${won(r.prize)}` : ''}</p>${r.yr ? `<p class="verdict ${r.yr.ok ? 'good' : ''}"><b>${r.yr.y}년 차 마감</b> 연매출 ${won(r.yr.rev)} / 목표 ${won(r.yr.goal)}${r.yr.ok ? ` · 보너스 ${won(r.yr.prize)}` : ''}</p>` : ''}${s.neg ? `<p class="verdict bad"><b>${broke ? '파산' : '파산 위기'}</b> ${broke ? '두 분기 연속 현금이 바닥났습니다.' : '다음 분기 말에도 현금이 마이너스면 파산합니다.'}</p>` : ''}
-  <div class="row end">${btn('books', '재무제표 <kbd>F</kbd>')}${btn('next', `${broke ? '문을 닫는다' : s.q + 1 >= tune.quarters ? '10년 결산 보기' : '다음 분기 준비'} <kbd>Enter</kbd>`, '', 'hot')}</div></div>`;
-}
-const HELP = '<ul class="keys touch"><li>버튼을 눌러 결정하고 영업을 시작하세요</li><li>사무실은 끌어서 옮기고, 두 손가락으로 확대</li></ul><ul class="keys desk"><li><kbd>마우스</kbd> 버튼 누르기, 끌어서 화면 이동, 휠로 확대</li><li><kbd>Space</kbd> 영업 시작, 멈춤</li><li><kbd>1</kbd> <kbd>2</kbd> 영업 속도, 회의에서는 선택지 고르기</li><li><kbd>Enter</kbd> 확인 · <kbd>F</kbd> 재무제표 · <kbd>M</kbd> 소리</li></ul>';
-function endView(s, lost) {
-  const best = s.hist.reduce((a, b) => b.profit > a.profit ? b : a, s.hist[0] || { q: 0, profit: 0 });
-  return `<div class="card end"><p class="dim">${lost ? '폐업 신고서' : '창업 10년 결산'}</p><h1>${s.gained}</h1><div class="big">${[['최종 순자산', won(assets(s))], ['누적 매출', won(sum(s.hist, h => h.rev))], ['평판', Math.round(s.rep) + '점'], ['회사 단계', STAGES[s.stage].name]].map(x => `<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>${chart(s.hist)}<p>${lost ? '급여와 임대료는 손님이 없어도 나갑니다. 다음에는 겨울이 오기 전에 현금을 남겨 두세요.' : `가장 잘한 분기는 ${yearOf(best.q) + 1}년 차 ${SEASONS[best.q % 4]}, 이익 ${won(best.profit)}입니다.${gradeOf(s) < 3 ? ` 다음 등급은 ${GRADES[gradeOf(s) + 1]}입니다.` : ''}`}</p>${Board.logView(s, 5)}<div class="row end">${btn('books', '재무제표 <kbd>F</kbd>')}${btn('title', '처음 화면', '', 'thin')}${btn('start', '1년 차부터 다시 <kbd>Enter</kbd>', '', 'hot')}</div></div>`;
-}
+// ---- Drawing the screens ----------------------------------------------------------------------------
+const cached = new Map(); function html(id, h) { if (cached.get(id) !== h) { cached.set(id, h); const el = $(id), c = el.querySelector('.card'), y = c?.scrollTop, k = c?.className; el.innerHTML = h; const n = el.querySelector('.card'); if (n && n.className === k) n.scrollTop = y; } }
 let paintT = 0;
 function paint() { // HTML follows the state; live numbers refresh a few times a second
-  const s = state, live = s.phase === 'run' && scene === 'play'; if (!dirty && !(live && vt - paintT > .2)) return; dirty = false; paintT = vt; const inGame = scene !== 'title' && scene !== 'figures';
-  document.body.dataset.scene = scene; for (const id of ['top', 'left', 'side', 'bottom']) $(id).hidden = !inGame; for (const id of ['left', 'side', 'bottom']) $(id).style.visibility = s.phase === 'report' || Books.open || maker || s.partner.length || s.meet || !['play', 'pause'].includes(scene) ? 'hidden' : '';
-  if (inGame) { html('top', topBar(s)); html('left', leftCards(s)); html('side', sidePanel(s)); html('bottom', bottomBar(s)); }
-  html('over', scene === 'title' ? `<div class="title"><p>골목 여행사에서 업계 1위까지, 10년</p><h1>${TITLE}</h1><div class="row">${store.get() ? btn('cont', '이어하기 <kbd>Enter</kbd>', '', 'hot') + btn('start', ask === 'new' ? '저장된 회사를 지우고 시작' : '새로 창업하기', '', ask === 'new' ? 'warn' : '') : btn('start', '창업하기 <kbd>Enter</kbd>', '', 'hot')}</div>${HELP}</div>`
-    : Books.open && inGame ? `<div class="shade">${Books.view(s)}</div>` : scene === 'pause' ? `<div class="shade"><div class="card pausebox"><h2>잠시 멈춤</h2>${HELP}<div class="row end">${btn('title', '처음 화면', '', 'thin')}${btn('pause', '계속하기 <kbd>Space</kbd>', '', 'hot')}</div><p class="dim">처음 화면으로 나가면 이번 분기는 처음부터 다시 합니다.</p></div></div>`
-    : scene === 'over' ? `<div class="shade">${endView(s, true)}</div>` : scene === 'results' ? `<div class="shade">${endView(s, false)}</div>` : s.phase === 'report' && inGame ? `<div class="shade">${reportView(s)}</div>` : s.partner.length && inGame ? `<div class="shade">${Board.partnerView(s)}</div>` : s.meet && s.phase === 'plan' && inGame ? `<div class="shade">${Board.meetView(s)}</div>` : maker && inGame ? `<div class="shade">${makerView(s)}</div>` : '');
-  if (phone()) { const t = document.querySelector('.title'); View.leftPx = View.rightPx = 0; View.topPx = inGame ? $('top').offsetHeight : t ? t.offsetTop + t.offsetHeight : 0; View.botPx = inGame ? innerHeight - $('side').offsetTop : 0; }
-  else { View.topPx = View.botPx = 0; View.leftPx = inGame ? $('left').offsetWidth : innerWidth * .36; View.rightPx = inGame ? $('side').offsetWidth : 0; }
+  const live = scene === 'play' && S.phase === 'run'; if (live && $('wkbar')) $('wkbar').style.width = (S.wk + City.frac) / 13 * 100 + '%'; if (press || held) return; if (!dirty && !(live && vt - paintT > .3)) return; dirty = false; paintT = vt; const inGame = scene !== 'title' && scene !== 'figures';
+  document.body.dataset.scene = scene; for (const id of ['top', 'left', 'side', 'bottom']) $(id).hidden = !inGame; const modal = U.book || U.an || U.maker || S.partner.length || S.meet || S.phase === 'report' || !['play'].includes(scene); for (const id of ['left', 'side', 'bottom']) $(id).style.visibility = modal ? 'hidden' : '';
+  if (inGame) { html('top', topBar()); if (!phone()) html('left', news()); html('side', side()); html('bottom', bottom()); } const shade = h => `<div class="shade">${h}</div>`;
+  html('over', scene === 'title' ? U.make ? shade(foundView(saved)) : titleView(saved) : scene === 'figures' ? '' : U.book ? shade(booksView()) : U.an ? shade(analysisView()) : scene === 'over' ? shade(endView(true)) : scene === 'results' ? shade(endView(false)) : S.phase === 'report' ? shade(reportView()) : S.partner.length ? shade(partnerView()) : S.meet ? shade(meetView()) : U.maker ? shade(makerView()) : '');
+  if (phone()) { const t = document.querySelector('.title'); City.leftPx = City.rightPx = 0; if (inGame) $('toast').style.top = $('top').offsetHeight + 8 + 'px'; City.topPx = inGame ? $('top').offsetHeight : t ? t.offsetTop + t.offsetHeight : 0; City.botPx = inGame ? innerHeight - $('side').offsetTop : 0; } else { $('toast').style.top = ''; City.topPx = inGame ? $('top').offsetHeight : 0; City.botPx = inGame ? 90 : 0; City.leftPx = inGame ? $('left').offsetWidth : innerWidth * (innerWidth < 961 ? .42 : .36); City.rightPx = inGame ? $('side').offsetWidth : 0; }
 }
 
-// ---- Scenes ---------------------------------------------------------------------------------
-const ok = () => pressed('Enter') || pressed('NumpadEnter');
-const world = () => { View.sync(state, state.run, vt); View.draw(); paint(); };
+// ---- Scenes ---------------------------------------------------------------------------------------------
+const ok = () => pressed('Enter') || pressed('NumpadEnter'), world = () => { City.sync(S, div(), vt); City.draw(); paint(); };
+function week() { // one week of the simulation, and what it looks and sounds like
+  const before = S.divs.map(d => d.led.rev), n = S.feed.length, last = S.feed[n - 1]; Sim.week(S); S.divs.forEach((d, i) => { const v = d.led.rev - (before[i] || 0); if (v > 0 && (speed < 5 || S.wk % 4 === 0)) City.float('+' + won(v), ORANGE, City.zone(i), 4.2, 1); }); if (speed < 5) sfx.coin();
+  const f = S.feed[S.feed.length - 1]; if (f && f !== last && f.big) { toast(f.t); if (S.ding) sfx.goal(); else if (f.g < 0) sfx.sad(); else sfx.bell(); } S.ding = 0; S.pop = null; dirty = true; if (S.meet) sfx.bell(); if (S.phase === 'report') { events.push('quarter'); toastT = 0; $('toast').className = ''; S.hist[S.hist.length - 1].b.net > 0 ? sfx.goal() : sfx.sad(); } if (S.wk % 4 === 0 || S.phase === 'report' || S.meet) save();
+}
 const scenes = {
-  figures: { update() {}, draw() { paint(); View.figures(vt); View.draw(); } },
-  title: { update() { if (ok() || pressed('Space')) { store.get() ? acts.cont() : acts.start(); dirty = true; } }, draw: world },
-  play: {
-    update(dt) {
-      const s = state; s.t += dt;
-      const modal = s.phase === 'plan' && (s.partner.length || s.meet); if (!modal) { if (pressed('Digit1')) { speed = 1; dirty = true; } if (pressed('Digit2')) { speed = tune.fast_speed; dirty = true; } }
-      if (s.phase === 'run') { if (pressed('Space') || pressed('KeyP') || pressed('Escape')) { scene = 'pause'; dirty = true; return; } runStep(s, dt * speed); View.advance(dt * speed); return; }
-      View.advance(dt);
-      if (s.phase === 'report') { if (ok()) nextQuarter(); return; }
-      if (modal) { for (let i = 0; i < 4; i++) if (pressed('Digit' + (i + 1))) { s.partner.length ? acts.partner(i) : acts.decide(i); dirty = true; return; } if (ok() && s.meet?.res) { acts.mnext(); dirty = true; } return; }
-      if (maker) { if (ok()) launch(); else if (pressed('Escape')) { maker = null; dirty = true; } return; }
-      if (pressed('Space')) startQuarter(); else if (ok() && !s.pkgs.length) openMaker();
-    }, draw: world,
-  },
-  pause: { update() { if (pressed('Space') || pressed('KeyP') || pressed('Escape')) { scene = 'play'; dirty = true; } }, draw: world },
-  over: { update() { if (ok() || pressed('KeyR')) { acts.start(); dirty = true; } }, draw: world },
-  results: { update() { if (ok()) { acts.start(); dirty = true; } }, draw: world },
+  figures: { update() {}, draw() { paint(); City.figures(vt); City.draw(); } },
+  title: { update(dt) { City.frac = 0; City.advance(S, dt); if (U.make) { if (ok()) act('start'); else if (pressed('Escape')) act('title'); } else if (ok() || pressed('Space')) act(saved ? 'cont' : 'found'); }, draw: world },
+  play: { update(dt) {
+    const run = S.phase === 'run' && !S.meet; if (run && !held) { weekT += dt * speed; while (weekT >= tune.week_seconds && S.phase === 'run' && !S.meet) { weekT -= tune.week_seconds; week(); } } if (S.phase !== 'run') weekT = Math.min(weekT, tune.week_seconds * .99); City.frac = weekT / tune.week_seconds; if (S.phase === 'report') weekT = City.frac = 0; City.advance(S, dt * (run ? Math.min(3, speed) : 1));
+    if (S.phase === 'report') { if (ok()) act('next'); return; } const pickN = f => { for (let i = 0; i < 4; i++) if (pressed('Digit' + (i + 1))) f(i); };
+    if (S.partner.length) return pickN(i => act('partner', i)); if (S.meet) { if (S.meet.res) { if (ok()) act('mnext'); } else pickN(i => act('decide', i)); return; }
+    if (U.maker) { if (ok()) act('launch'); else if (pressed('Escape') && !(U.maker.first && !S.divs[0].prods.length)) act('close'); return; }
+    if (pressed('Space') || pressed('KeyP')) act('go'); [1, tune.fast_speed, tune.turbo_speed].forEach((v, i) => { if (pressed('Digit' + (i + 1))) act('speed', v); });
+  }, draw: world },
+  over: { update() { if (ok()) act('found'); }, draw: world }, results: { update() { if (ok()) act('found'); }, draw: world },
 };
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------
 function step() {
-  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
-  if (Books.open) { // the statements hold the game while they are open
-    if (ok() || pressed('Escape') || pressed('KeyF') || pressed('Space')) { acts.bkclose(); dirty = true; } else Books.tabs.forEach(([k], i) => { if (pressed('Digit' + (i + 1))) { acts.bktab(k); dirty = true; } }); hit.clear();
-  } else if (pressed('KeyF') && (['over', 'results'].includes(scene) || (scene === 'play' && state.phase !== 'run' && !maker && !state.partner.length && !(state.meet && state.phase === 'plan')))) { acts.books(); dirty = true; hit.clear(); }
-  if (scene !== 'pause') vt += STEP; if (toastT > 0 && (toastT -= STEP) <= 0) $('toast').className = '';
-  if (!Books.open) scenes[scene].update(STEP); hit.clear();
+  if (pressed('KeyM')) act('mute'); vt += STEP; if (toastT > 0 && (toastT -= STEP) <= 0) $('toast').className = '';
+  if (U.book || U.an) { if (ok() || pressed('Escape') || pressed('Space') || pressed(U.book ? 'KeyF' : 'KeyG')) act('bkclose'); else (U.book ? BTABS : ATABS).forEach(([k], i) => { if (pressed('Digit' + (i + 1))) act(U.book ? 'bktab' : 'antab', k); }); hit.clear(); return; }
+  const free = ['over', 'results'].includes(scene) || (scene === 'play' && !U.maker && !S.partner.length && !S.meet); if (free && pressed('KeyF')) act('books'); else if (free && scene === 'play' && pressed('KeyG')) act('analysis'); else scenes[scene].update(STEP); hit.clear();
 }
 let lastT, acc = 0;
-function tick() {
-  const now = clock.now();
-  acc += Math.min(now - lastT, 0.25); lastT = now; // a stall never fast-forwards the game
-  while (acc >= STEP) { step(); acc -= STEP; }
-  drawFrame();
-}
+function tick() { const now = clock.now(); acc += Math.min(now - lastT, .25); lastT = now; while (acc >= STEP) { step(); acc -= STEP; } drawFrame(); } // a stall never fast-forwards the game
 function drawFrame() { scenes[scene].draw(); }
 function frame() { tick(); requestAnimationFrame(frame); }
 // A headless browser on a time budget runs timers but almost no animation frames: a timer
 // ticks when no frame has come for 100 ms on a visible page; a hidden tab stays paused.
-function timer() { if (document.visibilityState === 'visible' && clock.now() - lastT > 0.1) tick(); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - lastT > .1) tick(); }
 
 // ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
 window.game = {
-  get scene() { return scene; },
-  get state() { return state; },
-  press(code) { hit.add(code); },
-  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get scene() { return scene; }, get state() { return S; }, press(code) { hit.add(code); }, hold(code, on) { on ? down.add(code) : down.delete(code); },
   get events() { return events; }, // the loop steps; a check empties it
   step(n = 1, draw = true) { for (let i = 0; i < n; i++) step(); if (draw) drawFrame(); },
 };
 
-View.init(cv, CHEAP); addEventListener('resize', () => { View.resize(); dirty = true; });
-reset();
-scene = params.get('scene') || 'title';
-lastT = clock.now();
-if (params.get('manual') === '1') drawFrame();
-else { requestAnimationFrame(frame); setInterval(timer, 50); }
+City.init(cv, CHEAP); City.frac = 0; addEventListener('resize', () => { City.resize(); dirty = true; });
+S = saved ? store.get() : Sim.create({ ind: 'elec', name: '나도컴퍼니', seed: 1 }); // the town behind the title
+scene = params.get('scene') || 'title'; if (scene === 'play') { S.partner = []; S.meet = null; if (!S.divs[0].prods.length) { U.maker = null; } } lastT = clock.now();
+if (params.get('manual') === '1') drawFrame(); else { requestAnimationFrame(frame); setInterval(timer, 50); }
 </script>
 </body>
 </html>
