@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: 내가 친 소리가 악기 탑을 건너며 연쇄되는 규칙이 디펜스를 미치도록 신나게 만드는가? -->
+<!-- Date: 2026-12-28 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>메아리 난장</title>
+<meta name="description" content="북을 한 번 치면 꽹과리, 장구, 징으로 소리가 건너가며 번개와 비와 바람이 터지는 수채 그림 디펜스">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 8q10-6 20 0v16q-10 6-20 0z' fill='%23d2502c' stroke='%232f3a4c' stroke-width='2.5'/%3E%3Cpath d='M7 9q9 5 18 0' fill='none' stroke='%232f3a4c' stroke-width='2'/%3E%3Cpath d='M8 8q8-5 16 0-8 4-16 0z' fill='%23fbf8ef'/%3E%3Cpath d='M10 15l4 8M18 23l4-8' stroke='%23e9a92c' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="load">
+<canvas id="game" aria-label="위에서 비스듬히 내려다본 장터와 길"></canvas>
+<p id="load">장터를 불러오는 중…</p>
+<div id="hud" hidden>
+  <div id="purse" class="box"><span id="coinbox"><canvas id="coini" width="60" height="60"></canvas><b id="money">0</b></span><span id="lampbox"><canvas id="lampi" width="60" height="60"></canvas><b id="lamps">20</b></span></div>
+  <div id="wavebox" class="box"><b id="waven"></b><button id="nextwave" hidden><canvas id="coming" width="10" height="10"></canvas><span>판 부르기 <em id="nextt"></em></span><kbd>Enter</kbd></button><span id="wind" hidden aria-label="바람"><svg viewBox="0 0 44 22" aria-hidden="true"><path d="M3 7h24q6 0 6-3t-4-3M3 12h34M3 17h20q5 0 5 2"/><path class="tip" d="M34 7l8 5-8 5z"/></svg></span></div>
+  <div id="chain" hidden><b id="chainn"></b><span>번 메아리</span></div>
+  <p id="big" hidden></p>
+  <div id="notes"><div id="call" class="box" hidden><canvas id="callf" width="140" height="140"></canvas><p><b id="calln"></b><span id="callt"></span></p></div>
+  <p id="tip" class="box" role="status" hidden></p>
+  <p id="what" class="box" hidden></p></div>
+</div>
+<div id="card" class="box" hidden><b id="cname"></b><p id="csay"></p><div><button id="cup" class="btn small"></button><button id="csell" class="btn small"></button></div></div>
+<div id="dock" hidden><div id="tools" role="toolbar" aria-label="악기"></div>
+  <button id="uproar" aria-label="난장. 모든 악기를 한꺼번에 울리기"><span>난장</span><kbd>Q</kbd></button>
+  <button id="drum" aria-label="북 치기"><canvas id="drumi" width="150" height="150"></canvas><kbd>Space</kbd></button></div>
+<div id="corner"><button id="fast" aria-label="두 배 빠르게" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></button><button id="pau" aria-label="멈춤" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4q3-1 3 1l-1 15q-3 1-3-1zM15 4q3-1 3 1l-1 15q-3 1-3-1z"/></svg></button><button id="snd" aria-label="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="w" d="M16 9q3 3 0 6M19 6q5 6 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button></div>
+
+<section id="title" hidden>
+  <h1 id="logo">메아리 난장</h1>
+  <p class="lead">탑은 혼자 쏘지 않아요. 북을 한 번 치면<br>꽹과리, 장구, 징으로 소리가 건너가며 터져요.</p>
+  <div class="row"><button class="btn big" id="cont" hidden></button><button class="btn" id="go">난장 열기</button><button class="btn" id="ever" hidden></button></div>
+  <div id="chapbox" hidden><b>장 고르기</b><div id="chaps"></div></div>
+  <p class="keys"><kbd>Space</kbd> 장단 맞춰 북 치기 <kbd>1</kbd>~<kbd>7</kbd> 악기 고르기 <kbd>방향키</kbd> 걷기<br><kbd>Enter</kbd> 판 부르기 <kbd>Q</kbd> 난장 <kbd>F</kbd> 빠르게 <kbd>P</kbd> 멈춤 <kbd>M</kbd> 소리. 마우스로 놓고 걸을 수도 있어요.</p>
+  <p class="keys touch">땅을 톡 눌러 걷고, 아래 악기를 골라 땅에 놓고, <b>큰 북</b>을 쳐요. 끌면 화면이 움직여요.</p>
+</section>
+<section id="talk" hidden><div id="talkpic" class="pic"></div><button id="skipall" class="btn small">건너뛰기</button>
+  <div id="choices" class="sheet" hidden></div>
+  <div id="linebox"><canvas id="face" width="440" height="440"></canvas><div class="box"><b id="who"></b><p id="text"></p><i id="more" aria-hidden="true"></i></div></div></section>
+<section id="pause" class="sheet" hidden><h2>숨 고르는 중</h2><p>먹먹이들도 기다려 줄 거예요.</p><button class="btn big" id="resume">이어서 치기</button><button class="btn" id="redo">이번 판 다시</button><button class="btn" id="quit">처음 화면</button></section>
+<section id="over" class="sheet" hidden><h2 id="overh"></h2><p id="overp"></p><button class="btn big" id="retry">이번 판 다시</button><button class="btn" id="overHome">처음 화면</button></section>
+<section id="results" hidden><div id="respic" class="pic"></div><div class="sheet letter"><canvas id="stamp" width="260" height="260" aria-hidden="true"></canvas><h2 id="resh"></h2><p id="resp"></p><p id="resn"></p><button class="btn big" id="next"></button><button class="btn" id="resHome">처음 화면</button></div></section>
+<section id="ending" hidden><div id="endpic" class="pic"></div><div class="sheet letter"><p id="endsub"></p><h2 id="endh"></h2><p id="endp"></p><p id="endtip"></p><button class="btn big" id="endAgain">끝없는 난장 하기</button><button class="btn" id="endTitle">처음 화면</button></div></section>
+<div id="figs" hidden></div>
+<script src="config.js"></script>
+<script>const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.walk is CONFIG.walk.value</script>
+<script src="assets/images.js"></script>
+<script src="maps.js"></script>
+<script src="battle.js"></script>
+<script src="story.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
