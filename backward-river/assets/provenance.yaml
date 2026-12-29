@@ -1,0 +1,49 @@
+# Where each file in assets/ came from. Pictures ship inside images.js; the webp files are its parts.
+- path: assets/faces.webp
+  origin: ai
+  tool: "nano banana (Gemini API), cut and shrunk by evidence/art/pack.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-29
+  ships: false
+- path: assets/items.webp
+  origin: ai
+  tool: "nano banana (Gemini API), cut and shrunk by evidence/art/pack.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-29
+  ships: false
+- path: assets/peaks.webp
+  origin: ai
+  tool: "nano banana (Gemini API), cut and shrunk by evidence/art/pack.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-29
+  ships: false
+- path: assets/night.webp
+  origin: ai
+  tool: "nano banana (Gemini API), cut and shrunk by evidence/art/pack.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-29
+  ships: false
+- path: assets/ending.webp
+  origin: ai
+  tool: "nano banana (Gemini API), cut and shrunk by evidence/art/pack.py"
+  model: gemini-nano-banana-3
+  date: 2026-12-29
+  ships: false
+- path: assets/sprites0.webp
+  origin: ai
+  tool: "Blender 5.3.1 figures and props (evidence/art/blender/models.py, inked by paint.py) with nano banana peaks, trees and crag"
+  model: "gemini-nano-banana-3 (peaks, trees, crag); claude-opus-5-6 (wrote the Blender script)"
+  date: 2026-12-29
+  ships: false
+- path: assets/sprites1.webp
+  origin: ai
+  tool: "Blender 5.3.1 figures and props (evidence/art/blender/models.py, inked by paint.py) with nano banana peaks, trees and crag"
+  model: "gemini-nano-banana-3 (peaks, trees, crag); claude-opus-5-6 (wrote the Blender script)"
+  date: 2026-12-29
+  ships: false
+- path: assets/images.js
+  origin: ai
+  tool: "evidence/art/pack.py, the webp files above as data URLs"
+  model: "gemini-nano-banana-3; claude-opus-5-6 (wrote the scripts)"
+  date: 2026-12-29
+  ships: true
