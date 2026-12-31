@@ -1,0 +1,52 @@
+/* PROTOTYPE - NOT FOR PRODUCTION */
+/* Question: 필름 칸을 잘라 순서를 바꾸면 길이 바뀌고, 불꽃의 빛이 발판이 되어 칸과 함께 옮겨 가는 규칙이 여섯 장 내내 새로운 수수께끼가 되는가? */
+/* Date: 2026-12-31 */
+/* Title cards of an old silent film: black card, a thin cream rule, cream letters. Buttons are cream paper tickets. */
+:root { --cream: #f3e6c8; --ink: #1a1512; --rule: #cdb48a; --soft: #5e4c3a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #24160f; color: var(--cream); font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 17px; line-height: 1.5; word-break: keep-all; overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+[hidden] { display: none !important; }
+canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+p, h1, h2 { margin: 0; }
+h1, h2, #who, #tagn { font-family: "Nanum Myeongjo", "AppleMyungjo", "Batang", serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+#tag, #goal, #bark, #call, .say, .paper, .card, #cutbar { background: var(--ink); border: 1px solid var(--rule); border-radius: 3px; box-shadow: 0 0 0 4px var(--ink), 0 8px 22px rgba(20, 10, 4, .45); }
+.btn { min-height: 48px; padding: 10px 20px; border: 0; border-radius: 3px; background: #3a2e25; color: var(--cream); font-weight: 700; box-shadow: inset 0 0 0 1px rgba(205, 180, 138, .55); }
+.btn.main { background: var(--cream); color: var(--ink); box-shadow: inset 0 0 0 3px var(--cream), inset 0 0 0 4px var(--rule); }
+.btn:hover { filter: brightness(1.12); } .btn:active { transform: translateY(2px); } .btn:focus-visible, #corner button:focus-visible, #pad button:focus-visible { outline: 3px solid #ffd257; outline-offset: 3px; }
+.btn.small { min-height: 44px; padding: 8px 16px; font-size: 16px; }
+kbd { font: inherit; font-size: 15px; font-weight: 700; padding: 1px 7px; margin: 0 2px; border: 1px solid var(--rule); border-radius: 3px; }
+#load { position: fixed; inset: 0; display: grid; place-items: center; font-size: 20px; }
+#hud > * { position: fixed; z-index: 2; pointer-events: none; }
+#tag { left: 18px; top: 16px; padding: 6px 14px; display: flex; gap: 10px; align-items: baseline; font-size: 16px; } #tagn { font-size: 18px; }
+#lives { left: 12px; top: 62px; width: 260px; height: 60px; }
+#goal { left: 18px; bottom: 16px; padding: 6px 14px; font-size: 16px; max-width: 60vw; }
+#call { left: 50%; top: 16px; transform: translateX(-50%); padding: 8px 20px; font-size: 19px; font-weight: 700; white-space: nowrap; }
+#bark { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 4px 18px 4px 8px; animation: rise .22s; max-width: min(92vw, 560px); z-index: 4 !important; }
+#barkf { width: 58px; height: 58px; flex: none; } #bark b { display: block; font-size: 15px; color: #e9b65e; line-height: 1.2; } #bark span { font-size: 17px; }
+#big { left: 0; right: 0; top: 22%; text-align: center; font: 700 min(46px, 9vw)/1.2 "Nanum Myeongjo", "AppleMyungjo", "Batang", serif; color: #fff3cf; text-shadow: 0 2px 0 #1a1512, 0 0 18px #1a1512, 0 0 5px #1a1512; animation: big 1.7s both; }
+@keyframes rise { from { translate: 0 14px; opacity: 0; } }
+@keyframes big { from { opacity: 0; scale: .8; } 14% { opacity: 1; scale: 1; } 78% { opacity: 1; } to { opacity: 0; } }
+#cutbar { position: fixed; z-index: 5; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 16px; align-items: center; padding: 10px 12px 10px 20px; max-width: 94vw; } #cuttip { font-size: 16px; } #join { white-space: nowrap; } #join kbd { border-color: var(--soft); }
+#corner { position: fixed; z-index: 6; right: 14px; top: 14px; display: flex; gap: 8px; }
+#corner button { width: 46px; height: 46px; border: 0; border-radius: 3px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); padding: 10px; } svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#snd .x, #snd.off .w { display: none; } #snd.off .x { display: inline; } #cutb { color: #ffd257; }
+#pad { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; padding: 0 14px max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; } #pad > div { display: flex; gap: 10px; }
+#pad button { pointer-events: auto; touch-action: none; width: 66px; height: 72px; border: 0; border-radius: 10px; background: rgba(26, 21, 18, .86); color: var(--cream); box-shadow: inset 0 0 0 1px var(--rule); padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; } #pad svg { width: 36px; height: 36px; flex: none; stroke-width: 4; } #pad span { font-size: 14px; line-height: 1.2; } #pad button.on { background: #5a4636; } #pF { color: #ffd257 !important; }
+section { position: fixed; inset: 0; z-index: 5; }
+#title { display: grid; align-items: end; justify-items: start; padding: 4vh 4vw; background: linear-gradient(90deg, rgba(20, 12, 8, .72), rgba(20, 12, 8, 0) 62%); } .card { padding: 26px 30px 22px; max-width: 560px; }
+h1 { font-size: min(62px, 13vw); line-height: 1.12; letter-spacing: -.02em; } h1 span { color: #ffd257; } .lead { margin: 10px 0 18px; font-size: 18px; } .row { display: flex; flex-wrap: wrap; gap: 12px; }
+#chapbox { margin-top: 16px; } #chaps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } #chaps .btn { min-height: 44px; padding: 6px 12px; font-size: 16px; }
+.keys { margin-top: 18px; font-size: 16px; line-height: 2; color: #dccba6; } .touch .pc, body:not(.touch) .keys.touch { display: none; }
+#talk { cursor: pointer; } #skip { position: absolute; right: 66px; top: 15px; } #linebox { position: absolute; left: 50%; bottom: 4vh; transform: translateX(-50%); width: min(940px, 95vw); display: flex; align-items: flex-end; } #face { width: 230px; height: 230px; flex: none; margin-right: -26px; z-index: 1; filter: drop-shadow(0 6px 10px rgba(10, 4, 0, .5)); } .say { flex: 1; min-height: 140px; padding: 18px 28px 20px 44px; position: relative; } #who { font-size: 20px; color: #e9b65e; } #text { font-size: 23px; line-height: 1.45; } #more { position: absolute; right: 18px; bottom: 14px; width: 12px; height: 12px; border: solid var(--rule); border-width: 0 3px 3px 0; rotate: 45deg; animation: nod 1s infinite; } @keyframes nod { 50% { translate: 0 4px; } }
+.sheet { display: grid; place-items: center; background: rgba(20, 12, 8, .55); padding: 16px; } .sheet.low { align-items: end; background: linear-gradient(0deg, rgba(20, 12, 8, .6), transparent 60%); padding-bottom: 4vh; } .paper { padding: 26px 32px; max-width: 580px; text-align: center; } .paper h2 { font-size: 32px; line-height: 1.25; margin-bottom: 8px; } .paper p { margin-bottom: 14px; } .paper .btn { margin: 4px; } #ressub, #endsub, #painsub { color: #e9b65e; margin-bottom: 2px; } #resk { width: 320px; max-width: 100%; height: 65px; } #endtip { font-size: 16px; color: #dccba6; }
+#pain { display: grid; align-items: end; justify-items: center; padding: 0 12px 4vh; } #painbox .row { justify-content: center; } #painbox h2 { font-size: 26px; } #painbox .btn { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 18px 10px 12px; min-width: 240px; } #painbox canvas { width: 48px; height: 48px; } #painbox b { display: block; font-size: 19px; } #painbox small { font-size: 15px; font-weight: 500; opacity: .85; }
+#figs { position: fixed; inset: 0; overflow: auto; background: #b89c6c; color: var(--ink); display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; padding: 14px; } #figs figure { margin: 0; text-align: center; } #figs canvas { width: 146px; height: 130px; } #figs figcaption { font-size: 16px; font-weight: 700; }
+body[data-scene="figures"] #corner { display: none; }
+@media (max-width: 720px) {
+  #tag { left: 10px; top: 10px; padding: 5px 10px; flex-direction: column; gap: 0; } #tagn { font-size: 16px; } #tagr { font-size: 14px; } #lives { left: 6px; top: 74px; width: 218px; height: 50px; } #corner { right: 8px; top: 8px; gap: 5px; } #corner button { width: 44px; height: 44px; }
+  #goal { display: none; } #bark { bottom: auto; top: 128px; width: 94vw; } #call { top: 206px; font-size: 17px; } #cutbar { bottom: 20px; width: 94vw; justify-content: space-between; } #join kbd { display: none; }
+  #title { padding: 12px; background: linear-gradient(0deg, rgba(20, 12, 8, .7), transparent 75%); } .card { padding: 20px; } .lead, .say p { font-size: 17px; } #linebox { flex-direction: column; align-items: flex-start; } #face { width: 180px; height: 180px; margin: 0 0 -14px 8px; } .say { width: 100%; padding: 16px 20px 24px; min-height: 126px; } #text { font-size: 19px; } #skip { right: 60px; top: 8px; } .paper { padding: 20px 18px; } .paper h2 { font-size: 26px; } #painbox .btn { width: 100%; } #big { top: 30%; }
+}
+@media (max-height: 480px) { #title { padding: 8px 12px; } .card { padding: 14px 20px; max-width: 60vw; } h1 { font-size: 36px; } .lead { margin: 4px 0 10px; font-size: 16px; } .keys { margin-top: 8px; line-height: 1.6; } #lives { top: 6px; left: 210px; width: 200px; height: 46px; } #pad { padding-bottom: 6px; } #pad button { height: 52px; width: 70px; } #pad span { display: none; } #goal { display: none; } #bark { bottom: 6px; max-width: 46vw; } #bark span { font-size: 16px; } #barkf { width: 44px; height: 44px; } #linebox { bottom: 8px; } #face { width: 150px; height: 150px; } .say { min-height: 104px; padding: 12px 24px 14px 40px; } #text { font-size: 19px; } .paper { padding: 14px 22px; } .paper h2 { font-size: 24px; margin-bottom: 4px; } .paper p { margin-bottom: 6px; } #resk { height: 44px; } #big { top: 12%; } #cutbar { bottom: 6px; padding: 6px 8px 6px 16px; } #tag { left: 10px; top: 10px; } #corner { top: 8px; right: 8px; } #call { top: 10px; left: auto; right: 220px; transform: none; font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } #big { animation: none; } }

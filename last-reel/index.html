@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: 필름 칸을 잘라 순서를 바꾸면 길이 바뀌고, 불꽃의 빛이 발판이 되어 칸과 함께 옮겨 가는 규칙이 여섯 장 내내 새로운 수수께끼가 되는가? -->
+<!-- Date: 2026-12-31 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>그믐밤 필름</title>
+<meta name="description" content="필름 칸을 잘라 이어 붙이면 세상의 길이 바뀌고, 불꽃의 빛을 밟아 새해 첫 해를 꺼내러 가는 이야기">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a1512'/%3E%3Cpath d='M4 4h3v4H4zm0 7h3v4H4zm0 7h3v4H4zm0 7h3v3H4zM25 4h3v4h-3zm0 7h3v4h-3zm0 7h3v4h-3zm0 7h3v3h-3z' fill='%23f3e6c8'/%3E%3Cpath d='M16 7v5m0 8v5M9 16h4m6 0h4M11 11l2.500 2.500m5 5L21 21m0-10l-2.500 2.500m-5 5L11 21' stroke='%23ffd257' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="load">
+<canvas id="game" aria-label="라이트 테이블 위의 필름과 필름 속 세상"></canvas>
+<p id="load">필름을 거는 중…</p>
+<div id="hud" hidden>
+  <div id="tag"><b id="tagn"></b><span id="tagr"></span></div>
+  <canvas id="lives" width="520" height="120" aria-label="남은 목숨 불과 불씨"></canvas>
+  <p id="goal"></p>
+  <p id="call" role="status" hidden></p>
+  <div id="bark" hidden><canvas id="barkf" width="140" height="140"></canvas><p><b id="barkn"></b><span id="barkt"></span></p></div>
+  <p id="big" hidden></p>
+</div>
+<div id="cutbar" hidden><p id="cuttip"></p><button class="btn main" id="join">이어 붙이기 <kbd>E</kbd></button></div>
+<div id="pad" hidden><div><button id="pL" aria-label="왼쪽"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 10L16 24l14 14"/></svg></button><button id="pR" aria-label="오른쪽"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 10l14 14-14 14"/></svg></button></div><div><button id="pC" aria-label="가위"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="36" r="6"/><circle cx="34" cy="36" r="6"/><path d="M17 31L32 8M31 31L16 8"/></svg><span>가위</span></button><button id="pF" aria-label="불꽃. 밀어서 방향 고르기"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v9M24 33v9M6 24h9M33 24h9M11 11l7 7M30 30l7 7M37 11l-7 7M18 30l-7 7"/></svg><span>불꽃</span></button><button id="pJ" aria-label="뛰기"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 26l12-13 12 13M24 14v24"/></svg><span>뛰기</span></button></div></div>
+<div id="corner"><button id="cutb" aria-label="가위 들기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="18" r="3"/><path d="M8.500 15.500L16 4M15.500 15.500L8 4"/></svg></button><button id="tipb" aria-label="귀띔 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9q0-5 4.500-5T17 8.500Q17 11 14 12.500 12.500 13.500 12.500 16"/><path d="M12.500 19.500v.6"/></svg></button><button id="redo" aria-label="방 다시" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7.500 7.500 0 1 0 2.500-5.500"/><path d="M8.500 2.500L7 7l4.500 1.500"/></svg></button><button id="pau" aria-label="멈춤" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button id="snd" aria-label="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="w" d="M16 9q3 3 0 6M19 6q5 6 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button></div>
+<section id="title" hidden><div class="card">
+  <h1>그믐밤 <span>필름</span></h1>
+  <p class="lead">필름 칸을 잘라 이어 붙이면 세상의 길이 바뀌어요.<br>불꽃의 빛을 밟고, 잘려 나간 마지막 장면을 찾아 주세요.</p>
+  <div class="row"><button class="btn main" id="cont" hidden></button><button class="btn main" id="go">상영 시작</button></div>
+  <div id="chapbox" hidden><b>장 고르기</b><div id="chaps"></div></div>
+  <p class="keys pc"><kbd>←</kbd><kbd>→</kbd> 걷기 <kbd>Space</kbd> 뛰기 <kbd>X</kbd> 불꽃, <kbd>↑</kbd>위로 <kbd>↓</kbd>앞으로 <kbd>E</kbd> 가위<br><kbd>R</kbd> 다시 <kbd>H</kbd> 귀띔 <kbd>P</kbd> 멈춤 <kbd>M</kbd> 소리. 마우스는 겨눈 쪽으로 불꽃을 쏴요.</p>
+  <p class="keys touch">왼쪽 화살표로 걷고, 오른쪽 버튼으로 뛰고 쏘고 잘라요. 불꽃 버튼은 위나 옆으로 밀면 방향이 바뀌어요.</p></div>
+</section>
+<section id="talk" hidden><button id="skip" class="btn small">건너뛰기</button><div id="linebox"><canvas id="face" width="560" height="560"></canvas><div class="say"><b id="who"></b><p id="text"></p><i id="more" aria-hidden="true"></i></div></div></section>
+<section id="pain" hidden><div class="paper" id="painbox"><p id="painsub">아픈 장면 한 칸</p><h2 id="painh"></h2><div class="row"><button class="btn" id="pCut"><canvas width="96" height="96" id="icC"></canvas><span><b>잘라 낸다</b><small>아픈 칸 없이 이어 붙여요</small></span></button><button class="btn" id="pKeep"><canvas width="96" height="96" id="icK"></canvas><span><b>남긴다</b><small>아파도 그대로 이어 붙여요</small></span></button></div></div></section>
+<section id="pause" class="sheet" hidden><div class="paper"><h2>영사기를 잠시 멈추고</h2><p>여기까지 이은 필름은 저장되어 있어요.</p><button class="btn main" id="resume">이어서 상영</button><button class="btn" id="again">이 방 처음부터</button><button class="btn" id="padsw"></button><button class="btn" id="quit">처음 화면</button></div></section>
+<section id="over" class="sheet" hidden><div class="paper"><h2 id="overh"></h2><p id="overp"></p><button class="btn main" id="retry">다시 이어 붙이기</button><button class="btn" id="overHome">처음 화면</button></div></section>
+<section id="results" class="sheet low" hidden><div class="paper"><p id="ressub"></p><h2 id="resh"></h2><canvas id="resk" width="640" height="130" aria-hidden="true"></canvas><p id="resp"></p><button class="btn main" id="next">다음 필름</button><button class="btn" id="resHome">처음 화면</button></div></section>
+<section id="ending" class="sheet low" hidden><div class="paper"><p id="endsub"></p><h2 id="endh"></h2><p id="endp"></p><p id="endtip"></p><button class="btn main" id="endAgain">마지막 장 다시</button><button class="btn" id="endHome">처음 화면</button></div></section>
+<div id="figs" hidden></div>
+<script src="config.js"></script>
+<script>const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.walk is CONFIG.walk.value</script>
+<script src="assets/images.js"></script>
+<script src="sim.js"></script>
+<script src="rooms.js"></script>
+<script src="story.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
