@@ -1,0 +1,67 @@
+/* PROTOTYPE - NOT FOR PRODUCTION
+   Question: 태엽 한 가닥을 어느 방에 감아 줄지 고르며 고래 뱃속을 뛰어다니는 일이 여섯 장 내내 새롭고 신나는가?
+   Date: 2027-01-01 */
+:root { --navy: #22364f; --cream: #f7ecd2; --paper: #efdcb0; --brass: #e2ac45; --line: #1b2b3f; --gap: max(10px, env(safe-area-inset-left)); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc7c4; color: var(--navy); font-family: "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; font-size: 17px; line-height: 1.5; word-break: keep-all; user-select: none; -webkit-user-select: none; touch-action: none; }
+canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#load { position: fixed; inset: 0; margin: auto; height: 2em; text-align: center; font-weight: 800; font-size: 20px; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+kbd { font-weight: 700; font-size: 14px; line-height: 1; font-family: inherit; display: inline-block; padding: 4px 7px; margin: 0 2px; border: 2px solid var(--navy); border-radius: 6px; background: #fffaea; }
+/* printed tin: a folded edge, four rivets, a long soft highlight */
+.tin, .card, #linebox, #bark { background: linear-gradient(112deg, rgba(255,255,255,.55) 0 9%, rgba(255,255,255,0) 30%), var(--cream); border: 3px solid var(--line); border-radius: 16px; box-shadow: inset 0 0 0 4px #d8dcd6, inset 0 0 0 6px var(--line), 0 6px 0 rgba(27,43,63,.35); }
+.tin { position: relative; }
+.tin::before { content: ""; position: absolute; inset: 11px; pointer-events: none; background: radial-gradient(circle at 5px 5px, #fff 0 1.5px, #b98a35 2px 4px, var(--line) 4.500px 5.500px, transparent 6px) 0 0/100% 100% no-repeat; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 22px; border: 3px solid var(--line); border-radius: 12px; font-weight: 800; background: linear-gradient(#fffaea, #ead9ae); box-shadow: 0 4px 0 var(--line); }
+.btn:hover { filter: brightness(1.05); } .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+.btn.main { background: linear-gradient(112deg, rgba(255,255,255,.5) 0 12%, rgba(255,255,255,0) 34%), #346f9a; color: #fff; }
+.btn.main kbd { color: var(--navy); } .btn.small { min-height: 44px; padding: 6px 16px; font-size: 16px; }
+h1, h2, p { margin: 0; }
+#corner { position: fixed; top: max(10px, env(safe-area-inset-top)); right: var(--gap); display: flex; gap: 8px; z-index: 6; }
+#corner button { width: 46px; height: 46px; border: 3px solid var(--line); border-radius: 12px; background: var(--cream); box-shadow: 0 3px 0 var(--line); }
+#corner svg { width: 26px; height: 26px; fill: none; stroke: var(--navy); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; } #snd .cut, #snd.off .wave { display: none; } #snd.off .cut { display: inline; }
+/* title */
+#title { position: fixed; inset: 0; display: flex; align-items: center; padding: 20px 5vw; pointer-events: none; }
+.card { pointer-events: auto; padding: 30px 34px 26px; width: min(480px, 100%); }
+h1 { font-size: 54px; line-height: 1.1; letter-spacing: -.03em; font-weight: 900; } .lead { margin: 12px 0 18px; font-size: 18px; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; } #chapbox { margin-top: 18px; } #chaps { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+#chaps button { min-width: 46px; height: 46px; padding: 0 10px; border: 3px solid var(--line); border-radius: 10px; background: #fffaea; font-weight: 800; }
+.keys { margin-top: 18px; font-size: 15px; line-height: 2; } .keys.touch { display: none; line-height: 1.6; font-size: 16px; } body.touch .keys.pc, body.touch kbd { display: none; } body.touch .keys.touch { display: block; }
+/* talk */
+#skip { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 76px; z-index: 5; }
+#linebox { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(22px, env(safe-area-inset-bottom)); width: min(900px, calc(100% - 24px)); min-height: 150px; padding: 22px 34px 22px 232px; cursor: pointer; }
+#face { position: absolute; left: 20px; bottom: 9px; width: 200px; height: 200px; } #who { font-size: 18px; color: #2b6590; font-weight: 900; } #text { font-size: 23px; font-weight: 700; line-height: 1.5; min-height: 2.9em; }
+#more { position: absolute; right: 26px; bottom: 22px; width: 16px; height: 12px; background: var(--navy); clip-path: polygon(0 0, 100% 0, 50% 100%); animation: nod 1s infinite; } @keyframes nod { 50% { transform: translateY(5px); } }
+/* sheets */
+.sheet { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 4; } .sheet.low { align-items: flex-end; padding-bottom: 5vh; }
+.sheet .tin { width: min(520px, 100%); max-height: calc(100vh - 20px); overflow: auto; padding: 28px 30px; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: stretch; } .sheet .tin.wide { width: min(960px, 100%); }
+.sheet h2 { font-size: 29px; line-height: 1.25; font-weight: 900; } .sub { font-weight: 800; color: #2b6590; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .cards.two { grid-template-columns: 1fr 1fr; }
+.pickc { border: 3px solid var(--line); border-radius: 14px; background: linear-gradient(112deg, rgba(255,255,255,.8) 0 8%, rgba(255,255,255,0) 30%), #fff6dc; box-shadow: 0 5px 0 var(--line); padding: 14px 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-height: 44px; }
+.pickc:hover, .pickc:focus-visible { background-color: #ffeeb8; transform: translateY(-3px); } .pickc b { font-size: 21px; font-weight: 900; } .pickc span { font-size: 16px; } .pickc canvas { width: 100%; height: auto; border-radius: 8px; } .pickc canvas.ic { width: 92px; height: 92px; }
+.tags { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; } .tags i { font-style: normal; font-weight: 800; font-size: 15px; padding: 2px 10px; border: 2px solid var(--line); border-radius: 99px; background: #fff; display: inline-flex; align-items: center; gap: 6px; } .tags i::before { content: ""; width: 11px; height: 11px; border-radius: 3px; transform: rotate(45deg); background: var(--c); }
+#mine { font-size: 16px; font-weight: 600; min-height: 1.5em; } #overc { width: 100%; } #resl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #resl p { border-top: 3px solid var(--line); padding-top: 6px; font-size: 16px; } #resl b { display: block; font-size: 25px; font-weight: 900; }
+/* play */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; } #hud button { pointer-events: auto; }
+#big { position: absolute; left: 0; right: 0; top: 23%; text-align: center; font-size: 42px; font-weight: 900; color: #fffbe6; -webkit-text-stroke: 9px var(--line); paint-order: stroke fill; animation: pop 1.9s both; } @keyframes pop { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1.06); } 20%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+#bark { position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 10px; max-width: min(560px, 46vw); } #bark canvas { width: 62px; height: 62px; flex: none; } #bark p { font-weight: 700; font-size: 17px; line-height: 1.35; } #bark b { display: block; color: #2b6590; font-size: 15px; }
+#crewb { position: absolute; left: var(--gap); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+#crewb button { position: relative; width: 66px; height: 66px; border: 3px solid var(--line); border-radius: 14px; background: var(--cream); box-shadow: 0 3px 0 var(--line); } #crewb canvas { width: 60px; height: 60px; display: block; } #crewb em { position: absolute; left: -5px; top: -9px; font-weight: 800; font-style: normal; font-size: 14px; line-height: 20px; min-width: 20px; text-align: center; border-radius: 6px; background: var(--navy); color: #fff; } body.touch #crewb em { display: none; }
+#crewb button.on { background: #ffe28a; transform: translateY(-6px); } #roomb { display: none; }
+#windb { position: absolute; right: var(--gap); bottom: max(14px, env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%; } #windb canvas { width: 100%; height: 100%; display: block; }
+#bankb { position: absolute; right: calc(var(--gap) + 136px); bottom: max(20px, env(safe-area-inset-bottom)); min-height: 58px; padding: 4px 16px 4px 8px; display: flex; gap: 8px; align-items: center; border: 3px solid var(--line); border-radius: 14px; background: var(--cream); box-shadow: 0 3px 0 var(--line); } #bankb canvas { width: 40px; height: 40px; flex: none; } #bankb b { font-size: 21px; font-weight: 900; line-height: 1; display: block; text-align: left; font-variant-numeric: tabular-nums; } #bankb small { font-size: 14px; font-weight: 700; white-space: nowrap; } #bankb.none { opacity: .6; } #bankb.full { background: #ffe28a; animation: nod 1s infinite; }
+#figs { position: fixed; inset: 0; overflow: auto; background: #8cc7c4; display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 16px; align-content: flex-start; } #figs div { text-align: center; font-weight: 800; font-size: 15px; } #figs canvas { display: block; margin: auto; }
+@media (max-width: 1000px) and (min-width: 701px) { #bark { max-width: 34vw; } }
+@media (max-width: 700px) {
+  #title { align-items: flex-end; padding: 12px; } .card { padding: 22px 20px 18px; } h1 { font-size: 40px; } .lead { margin: 8px 0 14px; font-size: 17px; } .keys { margin-top: 12px; }
+  #linebox { padding: 104px 22px 22px; min-height: 200px; } #face { left: 50%; margin-left: -85px; bottom: auto; top: -76px; width: 170px; height: 170px; } #text { font-size: 20px; min-height: 3em; } #who { display: block; text-align: center; }
+  .sheet .tin { padding: 22px 16px; } .sheet h2 { font-size: 24px; } .cards { grid-template-columns: 1fr; gap: 10px; } .cards.two { grid-template-columns: 1fr; } #picks .pickc { display: grid; grid-template-columns: 76px 1fr; text-align: left; justify-items: start; column-gap: 12px; padding: 10px 12px; } #picks .pickc canvas.ic { width: 76px; height: 76px; grid-row: 1 / 4; } .tags { justify-content: flex-start; } .pickc b { font-size: 19px; }
+  #deck { position: absolute; left: 0; right: 0; bottom: 0; height: 232px; } #crewb { bottom: 172px; left: 10px; gap: 6px; } #crewb button { width: 50px; height: 50px; border-radius: 12px; } #crewb canvas { width: 44px; height: 44px; }
+  #roomb { display: grid; position: absolute; left: 10px; right: 132px; bottom: max(12px, env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 1fr); gap: 6px; } #roomb button { height: 46px; border: 3px solid var(--line); border-radius: 10px; background: var(--cream); font-weight: 800; font-size: 16px; line-height: 1.05; box-shadow: 0 2px 0 var(--line); } #roomb button.at { background: #ffc62e; } #roomb button.tip { background: #fff; outline: 4px solid #fff; animation: nod .7s infinite; } #roomb button.shut { background: #a9805f; color: #fff; } #roomb button.hot { background: #e9b39a; }
+  #windb { width: 112px; height: 112px; right: 10px; bottom: 26px; } #bankb { right: 10px; bottom: 166px; min-height: 52px; padding: 2px 12px 2px 6px; } #bankb canvas { width: 34px; height: 34px; } #bankb small { font-size: 14px; }
+  #bark { bottom: 242px; max-width: calc(100% - 20px); width: max-content; } #bark canvas { width: 52px; height: 52px; } #bark p { font-size: 16px; } #big { font-size: 30px; top: 21%; }
+}
+@media (max-height: 480px) { .sheet { padding-right: 68px; padding-left: 68px; } h1 { font-size: 36px; } .card { padding: 16px 22px; } .lead { margin: 4px 0 10px; font-size: 16px; } .keys, body.touch .keys.touch { margin-top: 8px; line-height: 1.4; } #chapbox { margin-top: 8px; display: flex; gap: 10px; align-items: center; } #linebox { min-height: 104px; padding: 12px 24px 10px 166px; bottom: 8px; } #face { width: 140px; height: 140px; } #text { font-size: 19px; min-height: 2.9em; } .sheet .tin { padding: 14px 20px; gap: 7px; } .sheet h2 { font-size: 22px; } .cards.two canvas { max-height: 92px; object-fit: cover; } .pickc { padding: 8px; gap: 3px; } .pickc canvas.ic { width: 56px; height: 56px; } .pickc span { font-size: 16px; line-height: 1.3; } .btn { min-height: 44px; padding: 6px 18px; } #crewb button { width: 50px; height: 50px; } #crewb canvas { width: 44px; height: 44px; } #windb { width: 104px; height: 104px; } #bankb { right: calc(var(--gap) + 112px); min-height: 50px; } #bark { bottom: 8px; padding: 4px 14px 4px 6px; max-width: 32vw; } #bark canvas { width: 42px; height: 42px; } #bark p { font-size: 16px; } #big { font-size: 30px; } }
+@media (prefers-reduced-motion: reduce) { #more, #bankb.full, #roomb button.tip { animation: none; } }

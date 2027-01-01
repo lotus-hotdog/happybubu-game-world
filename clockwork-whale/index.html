@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: 태엽 한 가닥을 어느 방에 감아 줄지 고르며 고래 뱃속을 뛰어다니는 일이 여섯 장 내내 새롭고 신나는가? -->
+<!-- Date: 2027-01-01 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>태엽 고래 호</title>
+<meta name="description" content="하늘을 나는 태엽 고래의 뱃속을 뛰어다니며 태엽을 감아, 구름 아래로 가라앉은 고향 섬을 찾아가는 이야기">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238cc7c4'/%3E%3Cpath d='M3 18Q5 10 16 10q11 0 13 7-2 8-13 8Q7 25 3 18z' fill='%23346f9a' stroke='%2322364f' stroke-width='2'/%3E%3Cpath d='M9 22q10 3 19-3-3 6-12 6-5 0-7-3z' fill='%23f7e7c2'/%3E%3Cpath d='M14 10V5M10 5q0-3 4 0 4-3 4 0t-4 0-4 0z' fill='none' stroke='%23e2ac45' stroke-width='2.4'/%3E%3Ccircle cx='23' cy='17' r='1.6' fill='%2322364f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="load">
+<canvas id="game" aria-label="배를 가른 태엽 고래와 하늘"></canvas>
+<p id="load">태엽을 감는 중…</p>
+<div id="hud" hidden>
+  <div id="bark" hidden><canvas id="barkf" width="140" height="140"></canvas><p><b id="barkn"></b><span id="barkt"></span></p></div>
+  <p id="big" hidden></p>
+  <div id="deck">
+    <div id="crewb"></div>
+    <div id="roomb"></div>
+    <button id="bankb" aria-label="별 챙기기"><canvas id="banki" width="64" height="64"></canvas><span><b id="bankn">0</b><small>챙기기 <kbd>E</kbd></small></span></button>
+    <button id="windb" aria-label="태엽 감기. 누르고 있다가 흰 눈금에서 떼기"><canvas id="windc" width="240" height="240"></canvas></button>
+  </div>
+</div>
+<div id="corner"><button id="pau" aria-label="멈춤" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button id="snd" aria-label="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="wave" d="M16.500 8.500q3 3.500 0 7M19 6q5 6 0 12"/><path class="cut" d="M16 9l6 6M22 9l-6 6"/></svg></button></div>
+<section id="title" hidden><div class="card">
+  <h1>태엽 고래 호</h1>
+  <p class="lead">태엽은 한 가닥, 방은 여섯.<br>고래 뱃속을 뛰어다니며 가라앉은 고향 섬을 찾아 주세요.</p>
+  <div class="row"><button class="btn main" id="cont" hidden></button><button class="btn main" id="go">출항하기</button></div>
+  <div id="chapbox" hidden><b>장 고르기</b><div id="chaps"></div></div>
+  <p class="keys pc">방을 누르면 달려가요. <kbd>Space</kbd>를 꾹 눌러 감고, 흰 눈금에서 떼세요.<br><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 직접 걷기 <kbd>1</kbd>~<kbd>4</kbd> 선원 부르기 <kbd>E</kbd> 별 챙기기 <kbd>R</kbd> 다시 <kbd>P</kbd> 멈춤 <kbd>M</kbd> 소리</p>
+  <p class="keys touch">방을 누르면 달려가요. 둥근 버튼을 꾹 눌러 감고, 흰 눈금에서 떼세요. 선원 얼굴을 누르고 방을 누르면 그 방을 맡아요.</p></div>
+</section>
+<section id="talk" hidden><button id="skip" class="btn small">건너뛰기</button><div id="linebox"><canvas id="face" width="520" height="520"></canvas><div class="say"><b id="who"></b><p id="text"></p><i id="more" aria-hidden="true"></i></div></div></section>
+<section id="route" class="sheet" hidden><div class="tin wide"><p class="sub">갈림길</p><h2>어느 하늘로 갈까요?</h2><div class="cards two"><button class="pickc" id="rCalm"><canvas width="520" height="250"></canvas><b>잔잔한 길</b><span>적이 천천히 오고, 별은 보통이에요.</span></button><button class="pickc" id="rStorm"><canvas width="520" height="250"></canvas><b>폭풍 길</b><span>번개와 가시 풍선이 더 오지만, 별이 세 배예요.</span></button></div></div></section>
+<section id="pick" class="sheet" hidden><div class="tin wide"><p class="sub">고래를 고쳐요</p><h2>셋 중 하나를 달아 주세요</h2><div class="cards" id="picks"></div><p id="mine"></p></div></section>
+<section id="pause" class="sheet" hidden><div class="tin"><h2>잠시 구름 위에서</h2><p id="pausep"></p><button class="btn main" id="resume">이어서 날기</button><button class="btn" id="again">이 길 처음부터</button><button class="btn" id="quit">처음 화면</button></div></section>
+<section id="over" class="sheet" hidden><div class="tin"><h2 id="overh"></h2><canvas id="overc" width="760" height="150"></canvas><button class="btn main" id="retry">바로 다시 날기 <kbd>R</kbd></button><p id="overp"></p><button class="btn" id="overHome">처음 화면</button></div></section>
+<section id="results" class="sheet low" hidden><div class="tin"><p class="sub" id="ressub"></p><h2 id="resh"></h2><div id="resl"></div><button class="btn main" id="next">다음 하늘로</button><button class="btn" id="resHome">처음 화면</button></div></section>
+<section id="ending" class="sheet low" hidden><div class="tin"><p class="sub" id="endsub"></p><h2 id="endh"></h2><p id="endp"></p><p id="endtip"></p><button class="btn main" id="endAgain">마지막 장 다시</button><button class="btn" id="endHome">처음 화면</button></div></section>
+<div id="figs" hidden></div>
+<script src="config.js"></script>
+<script>const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.run is CONFIG.run.value</script>
+<script src="assets/images.js"></script>
+<script src="sim.js"></script>
+<script src="roads.js"></script>
+<script src="story.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
