@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: 눈덩이를 키울지 깨뜨릴지 고르며 눈 덮인 산에 봄 길을 내는 일이 네 장 내내 새롭고 신나는가? -->
+<!-- Date: 2027-01-02 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>구르는 눈덩이 산신</title>
+<meta name="description" content="꼬마 산신이 눈덩이를 굴려 눈 덮인 산에 봄 길을 내며, 봄꽃을 가져간 눈임금을 찾아가는 3D 이야기 게임">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237fb356'/%3E%3Ccircle cx='17' cy='17' r='11.500' fill='%23f4f6f3' stroke='%231f3a73' stroke-width='2'/%3E%3Cpath d='M10 19q2-5 6-3 1-4 5-2 3 2 0 5-3 2-5 0-3 3-6 0z' fill='none' stroke='%232f56a0' stroke-width='1.800'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="load">
+<canvas id="game" aria-label="눈 덮인 산과 눈덩이를 미는 꼬마 산신"></canvas>
+<div id="load"><p id="loadt">눈을 뭉치는 중…</p><i><b id="loadb"></b></i></div>
+<div id="nogl" hidden><p>이 브라우저에서는 3D 화면을 열 수 없어요.<br>크롬, 사파리, 엣지의 최신 버전에서 다시 열어 주세요.</p></div>
+<div id="flash"></div>
+<div id="hud" hidden>
+  <div id="warm"><div id="hearts" role="img"></div><div id="pips" role="img"></div></div>
+  <div id="goal"><div id="goalrow"></div><div id="bar"><b id="barf"></b><i id="barg"></i></div><p id="delta"></p></div>
+  <p id="say" hidden></p>
+  <div id="combo" hidden><b></b><span>이어 가기</span><i></i></div>
+  <div id="sunbar" hidden><i></i></div>
+  <p id="big" hidden></p>
+  <div id="bark" hidden><canvas width="120" height="120"></canvas><p><b></b><span></span></p></div>
+  <canvas id="size" width="200" height="200" role="img"></canvas>
+  <div id="stick"><i></i></div>
+  <div id="keys">
+    <button id="bBank" aria-label="꽃씨 심기"></button><button id="bHeal" aria-label="온기 채우기"></button><button id="bGust" aria-label="봄바람 부르기"></button><button id="bBurst" aria-label="눈덩이 깨기"></button><button id="bAct" aria-label="눈덩이 차기. 누르고 있다가 고리가 겹칠 때 떼기"></button>
+  </div>
+  <div id="pops"></div>
+</div>
+<div id="corner"><button id="pau" aria-label="멈춤" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button id="snd" aria-label="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="wave" d="M16.500 8.500q3 3.500 0 7M19 6q5 6 0 12"/><path class="cut" d="M16 9l6 6M22 9l-6 6"/></svg></button></div>
+<section id="title" hidden><div class="card">
+  <h1>구르는 <br>눈덩이 산신</h1>
+  <p class="lead">굴린 자리마다 봄이 피어요.<br>산만 한 눈덩이로 겨울을 걷어 내 주세요.</p>
+  <div class="row"><button class="btn main" id="cont" hidden></button><button class="btn main" id="go">산으로 가기</button></div>
+  <div id="chapbox" hidden><b>장 고르기</b><div id="chaps"></div></div>
+  <p class="keys pc"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 또는 땅을 꾹 눌러 굴려요.<br><kbd>Space</kbd>를 누르고 있다가 고리가 겹칠 때 떼면 힘껏 차요.<br><kbd>X</kbd> 깨기 <kbd>Q</kbd> 봄바람 <kbd>C</kbd> 온기 <kbd>E</kbd> 심기 <kbd>R</kbd> 다시 <kbd>P</kbd> 멈춤 <kbd>M</kbd> 소리</p>
+  <p class="keys touch">왼쪽 화면을 밀어 굴려요. 큰 버튼을 누르고 있다가 고리가 겹칠 때 떼면 힘껏 차요.</p></div>
+</section>
+<section id="talk" hidden><button id="skip" class="btn small">건너뛰기</button><div id="linebox"><canvas id="face" width="380" height="380"></canvas><div class="say"><b id="who"></b><p id="text"></p></div><i id="more" aria-hidden="true"></i></div></section>
+<section id="route" class="sheet" hidden><div class="plate wide"><p class="sub">갈림길</p><h2>어느 길로 오를까요?</h2><div class="cards two"><button class="pickc" id="rCalm"><svg viewBox="0 0 260 110" aria-hidden="true"></svg><b>완만한 길</b><span>눈병정이 천천히 나와요. 꽃씨는 보통이에요.</span></button><button class="pickc" id="rRisk"><svg viewBox="0 0 260 110" aria-hidden="true"></svg><b>눈사태 길</b><span>눈사태가 쏟아지고 눈병정이 많지만, 꽃씨가 세 배예요.</span></button></div></div></section>
+<section id="pick" class="sheet" hidden><div class="plate wide"><p class="sub">산의 선물</p><h2>셋 중 하나를 고르세요</h2><div class="cards" id="picks"></div><p id="mine"></p></div></section>
+<section id="pause" class="sheet" hidden><div class="plate"><h2>잠시 숨 고르기</h2><p id="pausep"></p><button class="btn main" id="resume">이어서 굴리기</button><button class="btn" id="again">이 길 처음부터</button><button class="btn" id="quit">처음 화면</button></div></section>
+<section id="over" class="sheet" hidden><div class="plate"><h2 id="overh"></h2><canvas id="overc" width="760" height="150"></canvas><button class="btn main" id="retry">바로 다시 굴리기 <kbd>R</kbd></button><p id="overp"></p><button class="btn" id="overHome">처음 화면</button></div></section>
+<section id="results" class="sheet low" hidden><div class="plate"><p class="sub" id="ressub"></p><h2 id="resh"></h2><div id="resl"></div><button class="btn main" id="next">산의 선물 받기</button><button class="btn" id="resHome">처음 화면</button></div></section>
+<section id="ending" class="sheet low" hidden><canvas id="endart"></canvas><div class="plate"><p class="sub" id="endsub"></p><h2 id="endh"></h2><p id="endp"></p><p id="endtip"></p><button class="btn main" id="endAgain">마지막 길 다시</button><button class="btn" id="endHome">처음 화면</button></div></section>
+<div id="figs" hidden></div>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script>const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.push_speed is CONFIG.push_speed.value</script>
+<script src="assets/images.js"></script>
+<script src="assets/models.js"></script>
+<script src="levels.js"></script>
+<script src="sim.js"></script>
+<script src="story.js"></script>
+<script src="art.js"></script>
+<script src="world.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
